@@ -118,6 +118,15 @@ void main() {
                   ).readAsStringSync(),
                 )['packages']
                 as List;
+        for (final name in ['conduit', 'conduit_build_runner']) {
+          final entry = packages.firstWhere((p) => p['name'] == name);
+          final location = Uri.parse(entry['rootUri'] as String);
+          final package = name == 'conduit' ? 'cli' : 'build_runner';
+          expect(
+            Directory.fromUri(location).resolveSymbolicLinksSync(),
+            Directory('../$package').resolveSymbolicLinksSync(),
+          );
+        }
         final conduitCorePacakge = packages.firstWhere(
           (element) => element['name'] == 'conduit_core',
         );
