@@ -98,6 +98,29 @@ void main() {
       expect(resp.headers["x-foo"], "bar");
     });
 
+    test(
+      "Response header replaces the dart:io default of the same name",
+      () async {
+        root.linkFunction((r) async {
+          return Response.ok(
+            null,
+            headers: {
+              "x-frame-options": "DENY",
+              "set-cookie": ["a=1", "b=2"],
+            },
+          );
+        });
+
+        final req = await HttpClient().getUrl(
+          Uri.parse("http://localhost:$serverPort/"),
+        );
+        final resp = await req.close();
+        await resp.drain();
+        expect(resp.headers["x-frame-options"], ["DENY"]);
+        expect(resp.headers["set-cookie"], ["a=1", "b=2"]);
+      },
+    );
+
     test("Can modify body prior to encoding", () async {
       root
           .linkFunction((r) async {

@@ -252,8 +252,11 @@ class Request implements RequestOrResponse {
     }
 
     response.statusCode = conduitResponse.statusCode!;
+    // `set`, not `add`: a header the application sets replaces the dart:io
+    // default of the same name (e.g. X-Frame-Options: SAMEORIGIN) instead
+    // of producing a combined value that browsers reject.
     conduitResponse.headers.forEach((k, v) {
-      response.headers.add(k, v as Object);
+      response.headers.set(k, v as Object);
     });
 
     if (conduitResponse.cachePolicy != null) {

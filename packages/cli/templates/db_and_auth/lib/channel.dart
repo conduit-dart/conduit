@@ -103,6 +103,14 @@ class WildfireChannel extends ApplicationChannel
     String? state,
     String? scope,
   ) async {
+    // Only render the login form for a registered client that can receive
+    // a redirect; anything else is a 404 rather than a page that echoes
+    // request parameters back.
+    final client = await authServer.getClient(clientID);
+    if (client == null || client.redirectURI == null) {
+      return null;
+    }
+
     final map = {
       "response_type": responseType,
       "client_id": clientID,

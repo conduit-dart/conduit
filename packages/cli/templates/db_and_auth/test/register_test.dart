@@ -64,4 +64,17 @@ void main() {
 
     expect(response, hasStatus(400));
   });
+
+  test("Clients cannot set the password hash or salt", () async {
+    final response = await harness.publicAgent!.post(
+      "/register",
+      body: {
+        "username": "mallory@stablekernel.com",
+        "password": "foobaraxegrind12%",
+        "hashedPassword": "attacker-chosen",
+        "salt": "attacker-chosen",
+      },
+    );
+    expect(response, hasStatus(400));
+  });
 }
