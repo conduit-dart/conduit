@@ -57,8 +57,15 @@ class AuthRedirectController(
   /// Renders an HTML login form.
   final AuthRedirectControllerDelegate? delegate,
 
-  /// When true, the controller allows for the Implicit Grant Flow
-  final bool allowsImplicit = true,
+  /// When true, the controller allows the Implicit Grant flow
+  /// (`response_type=token`), which returns an access token in the
+  /// redirect URL fragment.
+  ///
+  /// Defaults to false. The OAuth 2.0 Security Best Current Practice
+  /// (RFC 9700) says not to use it: the token is exposed in browser
+  /// history and to scripts on the redirect page, and it cannot be bound to
+  /// the client. Use the authorization code flow instead.
+  final bool allowsImplicit = false,
 }) extends ResourceController {
   /// Creates a new instance of an [AuthRedirectController].
   ///

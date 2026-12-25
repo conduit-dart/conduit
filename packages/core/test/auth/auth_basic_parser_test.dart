@@ -55,4 +55,49 @@ void main() {
       );
     });
   });
+
+  group('Scheme matching', () {
+    const basic = AuthorizationBasicParser();
+    const bearer = AuthorizationBearerParser();
+    Matcher malformed() => throwsA(
+      isA<AuthorizationParserException>().having(
+        (e) => e.reason,
+        'reason',
+        AuthorizationParserExceptionReason.malformed,
+      ),
+    );
+
+    test('scheme must start the header', () {
+      expect(() => bearer.parse('xBearer token'), malformed());
+      expect(() => bearer.parse('Basic abc Bearer token'), malformed());
+      expect(() => basic.parse('Bearer x Basic ${_b64('a:b')}'), malformed());
+    });
+
+    test('scheme name is case-insensitive', () {
+      expect(bearer.parse('bearer token'), 'token');
+      expect(bearer.parse('BEARER token'), 'token');
+      expect(basic.parse('basic ${_b64('a:b')}').username, 'a');
+    });
+
+    test('bearer value is everything after the scheme, trimmed', () {
+      expect(bearer.parse('Bearer tok en  '), 'tok en');
+      expect(() => bearer.parse('Bearer    '), malformed());
+    });
+
+    test('Basic credentials are decoded as UTF-8', () {
+      final c = basic.parse(
+        'Basic ${base64.encode(utf8.encode('jos\u00e9:p\u00e4ss'))}',
+      );
+      expect(c.username, 'jos\u00e9');
+      expect(c.password, 'p\u00e4ss');
+    });
+
+    test('non-UTF-8 Basic credentials fall back to Latin-1', () {
+      final c = basic.parse('Basic ${base64.encode([0x6a, 0xe9, 0x3a, 0x70])}');
+      expect(c.username, 'j\u00e9');
+      expect(c.password, 'p');
+    });
+  });
 }
+
+String _b64(String s) => base64.encode(utf8.encode(s));

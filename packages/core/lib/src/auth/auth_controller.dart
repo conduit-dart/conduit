@@ -68,6 +68,7 @@ class AuthController extends ResourceController {
     @Bind.query("code") String? authCode,
     @Bind.query("grant_type") String? grantType,
     @Bind.query("scope") String? scope,
+    @Bind.query("redirect_uri") String? redirectURI,
   }) async {
     // RFC 6749 §3.2: credentials go in the request body. A password,
     // refresh token or code in the URL would end up in access logs,
@@ -114,6 +115,7 @@ class AuthController extends ResourceController {
           authCode,
           basicRecord.username,
           basicRecord.password,
+          redirectURI: redirectURI,
         );
 
         return AuthController.tokenResponse(token);

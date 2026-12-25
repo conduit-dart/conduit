@@ -201,6 +201,17 @@ void main() {
     });
   });
 
+  test("Implicit grant is off by default", () async {
+    final req = client.request("/auth/default")
+      ..query = {
+        "client_id": "com.stablekernel.public.redirect",
+        "response_type": "token",
+      };
+    final resp = await req.get();
+    expect(resp, hasStatus(400));
+    expect(resp.body.as<String>(), contains("unsupported_response_type"));
+  });
+
   group("GET failure cases", () {
     test("No registered rendered returns 405", () async {
       final req = client.request("/nopage")
@@ -954,16 +965,20 @@ class TestChannel extends ApplicationChannel
     final router = Router();
     router
         .route("/auth/code")
+        .link(() => AuthRedirectController(authServer, delegate: this));
+
+    router
+        .route("/auth/redirect")
         .link(
           () => AuthRedirectController(
             authServer,
             delegate: this,
-            allowsImplicit: false,
+            allowsImplicit: true,
           ),
         );
 
     router
-        .route("/auth/redirect")
+        .route("/auth/default")
         .link(() => AuthRedirectController(authServer, delegate: this));
 
     router
