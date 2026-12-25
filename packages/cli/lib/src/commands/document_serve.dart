@@ -15,6 +15,16 @@ class CLIDocumentServe extends CLICommand with CLIProject, CLIDocumentOptions {
   @Option("port", abbr: "p", help: "Port to listen on", defaultsTo: "8111")
   int get port => decode<int>("port");
 
+  @Option(
+    "address",
+    abbr: "a",
+    help:
+        "The address to listen on. Defaults to the loopback interface; pass "
+        "0.0.0.0 to expose the reference page to other machines.",
+    defaultsTo: "127.0.0.1",
+  )
+  String get address => decode<String>("address");
+
   @override
   StoppableProcess? runningProcess;
 
@@ -37,7 +47,7 @@ class CLIDocumentServe extends CLICommand with CLIProject, CLIDocumentOptions {
   }
 
   Future<StoppableProcess> _listen() async {
-    final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
+    final server = await HttpServer.bind(address, port);
 
     final fileController =
         FileController(

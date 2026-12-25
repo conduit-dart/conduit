@@ -155,27 +155,24 @@ class FileController extends Controller {
       return Response(HttpStatus.methodNotAllowed, null, null);
     }
 
-    final relativePath = request.path.remainingPath;
-    final fileUri = _servingDirectory.resolve(relativePath ?? "");
+    final remainingPath = request.path.remainingPath;
+    final filePath = resolveRequestPath(remainingPath);
+    if (filePath == null) {
+      return _notFound(request);
+    }
+
     File file;
-    if (FileSystemEntity.isDirectorySync(fileUri.toFilePath())) {
-      file = File.fromUri(fileUri.resolve("index.html"));
+    if (FileSystemEntity.isDirectorySync(filePath)) {
+      file = File(path.join(filePath, "index.html"));
+    } else if (remainingPath?.endsWith("/") ?? false) {
+      // A trailing slash names a directory; a file is not one.
+      return _notFound(request);
     } else {
-      file = File.fromUri(fileUri);
+      file = File(filePath);
     }
 
     if (!file.existsSync()) {
-      if (_onFileNotFound != null) {
-        return _onFileNotFound(this, request);
-      }
-
-      final response = Response.notFound();
-      if (request.acceptsContentType(ContentType.html)) {
-        response
-          ..body = "<html><h3>404 Not Found</h3></html>"
-          ..contentType = ContentType.html;
-      }
-      return response;
+      return _notFound(request);
     }
 
     final lastModifiedDate = file.lastModifiedSync();
@@ -227,6 +224,53 @@ class FileController extends Controller {
   }
 
   CachePolicy? _policyForFile(File file) => cachePolicyForPath(file.path);
+
+  /// Maps the unmatched part of a request path to a filesystem path inside
+  /// the served directory, or returns null if it would leave it.
+  ///
+  /// [remainingPath] comes from percent-decoded URI segments, so it can hold
+  /// characters that were never path separators on the wire (`..%2f`,
+  /// `%2fetc%2fpasswd`, `..%5c`). Every segment is checked after decoding,
+  /// and the joined result must still be inside the served directory.
+  /// Symbolic links inside the served directory are followed as before.
+  String? resolveRequestPath(String? remainingPath) {
+    final root = path.normalize(
+      path.absolute(_servingDirectory.toFilePath(windows: Platform.isWindows)),
+    );
+    final segments = (remainingPath ?? "")
+        .split("/")
+        .where((s) => s.isNotEmpty)
+        .toList();
+    for (final segment in segments) {
+      if (segment == "." ||
+          segment == ".." ||
+          segment.contains("\\") ||
+          segment.contains("\u0000") ||
+          (Platform.isWindows && segment.contains(":"))) {
+        return null;
+      }
+    }
+
+    final candidate = path.normalize(path.joinAll([root, ...segments]));
+    if (candidate != root && !path.isWithin(root, candidate)) {
+      return null;
+    }
+    return candidate;
+  }
+
+  FutureOr<Response> _notFound(Request request) {
+    if (_onFileNotFound != null) {
+      return _onFileNotFound(this, request);
+    }
+
+    final response = Response.notFound();
+    if (request.acceptsContentType(ContentType.html)) {
+      response
+        ..body = "<html><h3>404 Not Found</h3></html>"
+        ..contentType = ContentType.html;
+    }
+    return response;
+  }
 }
 
 class _PolicyPair(
