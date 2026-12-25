@@ -12,6 +12,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -19,8 +22,10 @@ jobs:
       matrix:
         sdk: [stable, beta, main]
     steps:
-    - uses: actions/checkout@v4
-    - uses: dart-lang/setup-dart@v1
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        persist-credentials: false
+    - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
       with:
         sdk: ${{ matrix.sdk }}
     - name: Setup Conduit
@@ -99,8 +104,10 @@ jobs:
         ports:
           - 15432:5432
     steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: ${{ matrix.sdk }}
       - name: Get Dependencies
@@ -138,8 +145,10 @@ jobs:
         ports:
           - 15432:5432
     steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: stable
       - name: Get Dependencies
@@ -175,8 +184,10 @@ jobs:
         ports:
           - 15432:5432
     steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: stable
       - name: Get Dependencies
@@ -211,7 +222,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload lcov
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: lcov
           path: packages/*/coverage/lcov.info
@@ -224,8 +235,10 @@ jobs:
     # methodology + verdict captured in packages/core/bench/RESULTS.md.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: beta
       - name: Bootstrap

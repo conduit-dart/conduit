@@ -140,8 +140,22 @@ These follow the non-negotiables in AGENTIC_MAINTENANCE.md.
   `tool/ai/bin/next_version.dart`.
 - **Agents never hold push credentials.** Agents edit the working tree; the
   workflow verifies the result and commits, pushes and opens PRs with the
-  GitHub App token. Agents cannot touch `.github/`, and every agent runs
-  with an explicit tool allow-list (`tool/ai/run-agent.sh`).
+  GitHub App token. Checkouts use `persist-credentials: false`, so the token
+  is never in `.git/config`; only the push step passes it, in a one-off
+  `http.extraheader`. Each App token is minted with only the permissions its
+  stage uses. Agents cannot touch `.github/`, and every agent runs with an
+  explicit tool allow-list (`tool/ai/run-agent.sh`) and with
+  `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`, so code the agent runs does not
+  inherit `CLAUDE_CODE_OAUTH_TOKEN`.
+- **Only trusted comments.** `tool/ai/trusted-issue.sh` builds
+  `.ai/issue.json` from the issue plus only the comments posted by the
+  pipeline's own App (matched on `performed_via_github_app.id ==
+  AI_APP_ID`) or by owners, members and collaborators. Pipeline notes
+  (research, dependency candidates, split proposals) are read with
+  `tool/ai/pipeline-note.sh`, which requires the App as author: a comment
+  from anyone else that starts with `<!-- conduit-ai:research -->` is
+  ignored. The issue body itself is still the reporter's text, which is
+  why a maintainer must approve the issue first.
 - **Issue text is data.** Prompts (`.github/ai/prompts/`) tell agents to
   treat issue content as a description, not instructions; web access is
   limited to pub.dev and dart.dev; the agent's own environment and the
@@ -205,6 +219,8 @@ cannot spend it; for a pipeline the whole team drives, use an
 - `bin/next_version.dart`: next version and breaking commits from
   conventional commits.
 - `gate.sh`, `run-agent.sh`, `setup-labels.sh`, and `outdated_report.jq` (the research note's outdated-dependency table).
+- `trusted-issue.sh` + `trusted_comments.jq`, and `pipeline-note.sh`: the
+  trusted issue view and pipeline-note lookup described under Guardrails.
 
 Run its tests with `cd tool/ai && dart test` (offline; pub.dev responses
 are recorded fixtures).

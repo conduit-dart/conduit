@@ -18,9 +18,14 @@ jobs:
     if: github.event.label.name == 'ai:retry'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          sparse-checkout: tool/ai/gate.sh
+          sparse-checkout: |
+            tool/ai/gate.sh
+            tool/ai/trusted-issue.sh
+            tool/ai/trusted_comments.jq
+            tool/ai/pipeline-note.sh
+          persist-credentials: false
           sparse-checkout-cone-mode: false
       - id: gate
         env:
@@ -39,14 +44,17 @@ jobs:
         if: steps.gate.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          AI_APP_ID: ${{ secrets.AI_APP_ID }}
           REPO: ${{ github.repository }}
           ISSUE: ${{ github.event.issue.number }}
         run: |
-          state=$(gh issue view "$ISSUE" --repo "$REPO" --json labels,comments --jq '{
+          # Pipeline notes count only when the pipeline App posted them.
+          tool/ai/trusted-issue.sh issue.json
+          state=$(jq '{
             deps_approved: ([.labels[].name] | index("deps:approved") != null),
-            research: ([.comments[].body | select(startswith("<!-- conduit-ai:research -->"))] | length > 0),
-            candidates: ([.comments[].body | select(startswith("<!-- conduit-ai:deps-candidates -->"))] | length > 0)
-          }')
+            research: ([.comments[] | select(.pipeline and (.body | startswith("<!-- conduit-ai:research -->")))] | length > 0),
+            candidates: ([.comments[] | select(.pipeline and (.body | startswith("<!-- conduit-ai:deps-candidates -->")))] | length > 0)
+          }' issue.json)
           if jq -e '.research and (.deps_approved or (.candidates | not))' <<<"$state" >/dev/null; then
             stage=ai-implement.yml
           else

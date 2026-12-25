@@ -26,8 +26,9 @@ jobs:
     outputs:
       ok: ${{ steps.gate.outputs.ok }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           sparse-checkout: tool/ai/gate.sh
           sparse-checkout-cone-mode: false
       - id: gate
@@ -63,25 +64,29 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - id: app
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ secrets.AI_APP_ID }}
           private-key: ${{ secrets.AI_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-issues: write
+          permission-actions: write
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-          token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
 
       - name: Mark stage
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          AI_APP_ID: ${{ secrets.AI_APP_ID }}
         run: |
           gh issue edit "$ISSUE" --repo "$REPO" --add-label ai:researching \
             --remove-label ai:triage --remove-label ai:blocked --remove-label ai:retry \
             --remove-label split:review
           mkdir -p .ai
-          gh issue view "$ISSUE" --repo "$REPO" --json number,title,body,labels,comments > .ai/issue.json
+          tool/ai/trusted-issue.sh .ai/issue.json
 
       - name: Package report (deterministic)
         # Report-only: list outdated direct dependencies in the research note.

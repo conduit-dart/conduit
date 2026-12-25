@@ -31,8 +31,9 @@ jobs:
       # access, so it only checks the kill switch.
       ok: ${{ steps.gate.outputs.ok || steps.dispatch.outputs.ok }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           sparse-checkout: tool/ai/gate.sh
           sparse-checkout-cone-mode: false
       - id: gate
@@ -84,17 +85,21 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - id: app
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ secrets.AI_APP_ID }}
           private-key: ${{ secrets.AI_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+          permission-actions: write
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           fetch-tags: true
           ref: master
-          token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
 
       - name: Decide the version (deterministic)
         run: |
@@ -153,7 +158,7 @@ jobs:
           git -c user.name="${APP_SLUG}[bot]" -c user.email="${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com" \
             commit -q -m "chore(release): v${VERSION}" -m "Prepared by the AI pipeline: $RUN_URL"
           # Push exactly one branch ref. Never --tags / --follow-tags.
-          git push -q origin "refs/heads/${branch}:refs/heads/${branch}"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q "https://github.com/${REPO}.git" "refs/heads/${branch}:refs/heads/${branch}"
           {
             echo "## Release v${VERSION}"
             echo
