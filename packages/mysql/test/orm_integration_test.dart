@@ -45,6 +45,7 @@ Future<ManagedContext> _bootstrap(List<Type> instanceTypes) async {
     _envOr('MYSQL_HOST', 'localhost'),
     _envIntOr('MYSQL_PORT', 13306),
     _envOr('MYSQL_DB', 'conduit_test_db'),
+    secure: Platform.environment['MYSQL_ALLOW_PLAINTEXT'] != '1',
   );
 
   final dm = ManagedDataModel(instanceTypes);
@@ -118,8 +119,8 @@ void main() {
       final all = await Query<Simple>(context!).fetch();
       final mid =
           await (Query<Simple>(context!)
-                ..where((s) => s.id).lessThan(all[3].id!)
-                ..where((s) => s.id).greaterThan(all[0].id!))
+                ..where((s) => s.id).lessThan(all[3].id)
+                ..where((s) => s.id).greaterThan(all[0].id))
               .fetch();
       expect(mid.map((r) => r.name).toSet(), {'b', 'c'});
     });

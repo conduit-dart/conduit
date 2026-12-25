@@ -14,6 +14,8 @@ dependencies:
 
 ## Use
 
+Both store constructors require TLS by default. Configure a trusted server certificate. For a disposable local MySQL instance without TLS, opt out with `secure: false` (`MYSQL_ALLOW_PLAINTEXT=1` in the integration suite).
+
 ```dart
 import 'package:conduit_mysql/conduit_mysql.dart';
 
