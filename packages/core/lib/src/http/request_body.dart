@@ -49,30 +49,37 @@ class RequestBody(HttpRequest super.request) extends BodyDecoder {
     // then we need to check how many bytes we've read to ensure we haven't
     // crossed maxSize
     if (_bufferingController == null) {
-      _bufferingController = StreamController<List<int>>(sync: true);
+      final controller = StreamController<List<int>>(sync: true);
+      _bufferingController = controller;
 
-      _originalByteStream.listen(
+      late final StreamSubscription<List<int>> upstream;
+      upstream = _originalByteStream.listen(
         (chunk) {
+          if (controller.isClosed) return;
           _bytesRead += chunk.length;
           if (_bytesRead > maxSize) {
-            _bufferingController!.addError(
+            // Stop reading: cancel the socket subscription so the rest of
+            // the body is neither buffered nor delivered to a closed
+            // controller (which used to throw once per remaining chunk).
+            controller.addError(
               Response(HttpStatus.requestEntityTooLarge, null, {
                 "error": "entity length exceeds maximum",
               }),
             );
-            _bufferingController!.close();
+            controller.close();
+            upstream.cancel();
             return;
           }
 
-          _bufferingController!.add(chunk);
+          controller.add(chunk);
         },
         onDone: () {
-          _bufferingController!.close();
+          if (!controller.isClosed) controller.close();
         },
         onError: (Object e, StackTrace st) {
-          if (!_bufferingController!.isClosed) {
-            _bufferingController!.addError(e, st);
-            _bufferingController!.close();
+          if (!controller.isClosed) {
+            controller.addError(e, st);
+            controller.close();
           }
         },
         cancelOnError: true,

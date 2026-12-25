@@ -412,6 +412,46 @@ void main() {
     );
 
     test(
+      "Chunked body past maxSize stops reading and raises no stray errors",
+      () async {
+        RequestBody.maxSize = 1024;
+        final errors = <Object>[];
+        final controller = PassthruController()
+          ..linkFunction((req) async {
+            await req.body.decode();
+            return Response.ok(null);
+          });
+        runZonedGuarded(() {
+          server.listen((req) {
+            controller.receive(Request(req));
+          });
+        }, (e, _) => errors.add(e));
+
+        final req = await client.postUrl(
+          Uri.parse("http://localhost:$serverPort"),
+        );
+        req.headers.contentType = ContentType.binary;
+        req.headers.chunkedTransferEncoding = true;
+        try {
+          for (var i = 0; i < 200; i++) {
+            req.add(List.filled(100, 1));
+            await req.flush();
+          }
+          final response = await req.close();
+          expect(response.statusCode, 413);
+          await response.drain();
+        } on SocketException {
+          // The server may stop reading before the client finishes writing.
+        } on HttpException {
+          // Same, surfaced by the client as a broken connection.
+        }
+
+        await Future.delayed(const Duration(milliseconds: 200));
+        expect(errors, isEmpty);
+      },
+    );
+
+    test(
       "Entity with unknown content-type that is too large is rejected, chunked",
       () async {
         RequestBody.maxSize = 8193;
