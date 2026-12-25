@@ -24,9 +24,9 @@
 //     RUN+PULL pairs)
 //   - Bolt 5+ specific messages (LOGON / LOGOFF / TELEMETRY)
 //   - DISCARD (callers always PULL)
-//   - TLS handshake — the `bolt://` scheme implies plaintext; if you
-//     need encryption today, terminate it at a sidecar / SSH tunnel.
-//     `bolt+s://` is on the roadmap, not v0.
+//   - Neo4j's `neo4j+s://` routing schemes. TLS itself is supported:
+//     pass `secure: true` to [BoltConnection.connect] (the store does
+//     this for `bolt+s://` and `bolt+ssc://`).
 //
 // All of the above are documented as future work in the package README.
 library;
@@ -210,12 +210,28 @@ class BoltConnection {
 
   /// Connect to [host]:[port], perform the Bolt handshake, and return
   /// the resulting connection (still un-authenticated — call [hello]).
+  ///
+  /// With [secure], the connection is TLS. The server certificate is
+  /// verified against [securityContext] (default trust store when null)
+  /// unless [allowBadCertificates] is set, which accepts any certificate
+  /// and so protects only against passive eavesdropping (`bolt+ssc`).
   static Future<BoltConnection> connect(
     String host,
     int port, {
     Duration timeout = const Duration(seconds: 30),
+    bool secure = false,
+    bool allowBadCertificates = false,
+    SecurityContext? securityContext,
   }) async {
-    final socket = await Socket.connect(host, port, timeout: timeout);
+    final Socket socket = secure
+        ? await SecureSocket.connect(
+            host,
+            port,
+            timeout: timeout,
+            context: securityContext,
+            onBadCertificate: allowBadCertificates ? (_) => true : null,
+          )
+        : await Socket.connect(host, port, timeout: timeout);
     socket.setOption(SocketOption.tcpNoDelay, true);
 
     // Send magic + four version offers.
@@ -231,10 +247,23 @@ class BoltConnection {
     socket.add(hs.takeBytes());
     await socket.flush();
 
-    // Read the 4-byte server response (its chosen version).
-    final respBytes = await _readExactly(socket, 4);
+    // One subscription for the life of the socket: a Socket is a
+    // single-subscription stream, so it can't be listened to once for the
+    // handshake and again for messages. The handshake handler pauses the
+    // subscription when it has the 4-byte reply; _attach swaps in the
+    // message handlers and resumes it.
+    final handshake = _HandshakeReader(socket);
+    final Uint8List respBytes;
+    try {
+      respBytes = await handshake.response;
+    } catch (_) {
+      await handshake.subscription.cancel();
+      socket.destroy();
+      rethrow;
+    }
     final chosen = BoltVersion(respBytes[3], respBytes[2]);
     if (chosen.isUnsupported) {
+      await handshake.subscription.cancel();
       await socket.close();
       throw BoltProtocolException(
         'server rejected the handshake (no supported Bolt version found '
@@ -242,6 +271,7 @@ class BoltConnection {
       );
     }
     if (chosen.major != 4) {
+      await handshake.subscription.cancel();
       await socket.close();
       throw BoltProtocolException(
         'server selected unsupported Bolt $chosen — this client only '
@@ -249,7 +279,7 @@ class BoltConnection {
       );
     }
     final conn = BoltConnection._(socket, chosen);
-    conn._startReader();
+    conn._attach(handshake.subscription);
     return conn;
   }
 
@@ -356,9 +386,9 @@ class BoltConnection {
   // Internals
   // ---------------------------------------------------------------------
 
-  void _startReader() {
-    _subscription = _socket.listen(
-      (data) {
+  void _attach(StreamSubscription<List<int>> subscription) {
+    _subscription = subscription
+      ..onData((data) {
         _reassembler.feed(data);
         while (true) {
           final msg = _reassembler.pop();
@@ -369,15 +399,15 @@ class BoltConnection {
             _pendingResponses.add(msg);
           }
         }
-      },
-      onError: (Object e, StackTrace st) {
+      })
+      ..onError((Object e, StackTrace st) {
         _socketError = e;
         for (final w in _waiters) {
           if (!w.isCompleted) w.completeError(e, st);
         }
         _waiters.clear();
-      },
-      onDone: () {
+      })
+      ..onDone(() {
         for (final w in _waiters) {
           if (!w.isCompleted) {
             w.completeError(
@@ -386,9 +416,8 @@ class BoltConnection {
           }
         }
         _waiters.clear();
-      },
-      cancelOnError: false,
-    );
+      })
+      ..resume();
   }
 
   /// Read the next response body from the connection, awaiting one
@@ -488,50 +517,54 @@ class BoltConnection {
   /// data is exchanged. A pending [_pendingHandshakeBytes] is set up
   /// so we don't have to spin up a temporary listener and risk losing
   /// bytes when handing off to the long-lived reader.
-  static Future<Uint8List> _readExactly(Socket socket, int n) {
-    final completer = Completer<Uint8List>();
-    final out = BytesBuilder(copy: false);
-    late StreamSubscription<List<int>> sub;
-    sub = socket.listen(
+}
+
+/// Reads the 4-byte Bolt handshake reply off [socket] and leaves the
+/// subscription paused for [BoltConnection._attach].
+class _HandshakeReader {
+  new(Socket socket) {
+    subscription = socket.listen(
       (data) {
-        if (completer.isCompleted) return;
-        out.add(data);
-        if (out.length >= n) {
-          final bytes = out.takeBytes();
-          if (bytes.length != n) {
-            // Server sent extra bytes — Bolt does not pipeline data
-            // onto the handshake response, so this is a protocol
-            // violation we surface rather than silently buffer.
-            sub.cancel();
-            completer.completeError(
-              BoltProtocolException(
-                'handshake response had $n bytes expected, got '
-                '${bytes.length}',
-              ),
-            );
-            return;
-          }
-          sub.pause();
-          sub.cancel();
-          completer.complete(bytes);
+        if (_completer.isCompleted) return;
+        _buffer.add(data);
+        if (_buffer.length < 4) return;
+        final bytes = _buffer.takeBytes();
+        subscription.pause();
+        if (bytes.length != 4) {
+          // Bolt does not pipeline data onto the handshake reply, so extra
+          // bytes are a protocol violation, not something to buffer.
+          _completer.completeError(
+            BoltProtocolException(
+              'handshake response had 4 bytes expected, got ${bytes.length}',
+            ),
+          );
+          return;
         }
+        _completer.complete(bytes);
       },
-      onError: (Object e) {
-        if (!completer.isCompleted) completer.completeError(e);
+      onError: (Object e, StackTrace st) {
+        if (!_completer.isCompleted) _completer.completeError(e, st);
       },
       onDone: () {
-        if (!completer.isCompleted) {
-          completer.completeError(
+        if (!_completer.isCompleted) {
+          _completer.completeError(
             BoltProtocolException(
               'socket closed before handshake response was read',
             ),
           );
         }
       },
-      cancelOnError: true,
     );
-    return completer.future;
   }
+
+  final Completer<Uint8List> _completer = Completer<Uint8List>();
+  final BytesBuilder _buffer = BytesBuilder(copy: false);
+
+  /// The single subscription to the socket.
+  late final StreamSubscription<List<int>> subscription;
+
+  /// The server's 4-byte version reply.
+  Future<Uint8List> get response => _completer.future;
 }
 
 /// Handle for an explicit Bolt transaction.
