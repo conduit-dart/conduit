@@ -314,7 +314,15 @@ void main() {
         "com.stablekernel.app1",
         "kilimanjaro",
       );
-      expect(second.refreshToken, first.refreshToken);
+      expect(second.refreshToken, isNot(first.refreshToken));
+      await expectLater(
+        auth.refresh(
+          first.refreshToken,
+          'com.stablekernel.app1',
+          'kilimanjaro',
+        ),
+        throwsA(isA<AuthServerException>()),
+      );
       expect(second.accessToken, isNot(first.accessToken));
       expect((await auth.verify(second.accessToken)).ownerID, createdUser.id);
       await expectLater(
@@ -657,7 +665,7 @@ void main() {
         "kilimanjaro",
       );
       expect(token.accessToken, isNot(initialToken.accessToken));
-      expect(token.refreshToken, initialToken.refreshToken);
+      expect(token.refreshToken, isNot(initialToken.refreshToken));
       expect(token.accessToken, isString);
       expect(token.refreshToken, isString);
       expect(token.clientID, "com.stablekernel.app1");
@@ -699,6 +707,48 @@ void main() {
       expect(refreshToken.accessToken, isString);
       expect(refreshToken.refreshToken, isString);
       expect(refreshToken.clientID, "com.stablekernel.redirect");
+    });
+
+    test('Only one concurrent refresh succeeds', () async {
+      final results = await Future.wait([
+        for (var i = 0; i < 3; i++)
+          auth
+              .refresh(
+                initialToken.refreshToken,
+                'com.stablekernel.app1',
+                'kilimanjaro',
+              )
+              .then<Object>((t) => t, onError: (Object e) => e),
+      ]);
+      expect(results.whereType<AuthToken>(), hasLength(1));
+      expect(results.whereType<AuthServerException>().map((e) => e.reason), [
+        AuthRequestError.invalidGrant,
+        AuthRequestError.invalidGrant,
+      ]);
+    });
+
+    test('Expired refresh credential is refused', () async {
+      await (Query<ManagedAuthToken>(context)
+            ..where((o) => o.refreshToken)
+                .equalTo(hashTokenForStorage(initialToken.refreshToken!))
+            ..values.issueDate = DateTime.now().toUtc().subtract(
+              const Duration(days: 31),
+            ))
+          .updateOne();
+      await expectLater(
+        auth.refresh(
+          initialToken.refreshToken,
+          'com.stablekernel.app1',
+          'kilimanjaro',
+        ),
+        throwsA(
+          isA<AuthServerException>().having(
+            (e) => e.reason,
+            'reason',
+            AuthRequestError.invalidGrant,
+          ),
+        ),
+      );
     });
 
     test("After refresh, the previous token cannot be used", () async {

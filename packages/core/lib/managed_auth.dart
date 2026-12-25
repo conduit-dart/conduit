@@ -313,11 +313,23 @@ abstract class ManagedAuthResourceOwner<T>
 ///         var authServer = AuthServer(storage);
 ///
 class ManagedAuthDelegate<T extends ManagedAuthResourceOwner>
-    extends AuthServerDelegate {
+    extends AuthServerDelegate
+    implements RotatingRefreshStore {
   /// Creates an instance of this type.
   ///
   /// [context]'s [ManagedDataModel] must contain [T], [ManagedAuthToken] and [ManagedAuthClient].
-  new(this.context, {this.tokenLimit = 40});
+  new(
+    this.context, {
+    this.tokenLimit = 40,
+    this.refreshLifetime = const Duration(days: 30),
+  }) {
+    if (refreshLifetime <= Duration.zero) {
+      throw ArgumentError.value(refreshLifetime, 'refreshLifetime');
+    }
+  }
+
+  /// Maximum age of a single refresh credential, reset by rotation.
+  final Duration refreshLifetime;
 
   /// The [ManagedContext] this instance uses to store and retrieve values.
   final ManagedContext context;
@@ -436,6 +448,23 @@ class ManagedAuthDelegate<T extends ManagedAuthResourceOwner>
     }
 
     return pruneTokens(token.resourceOwnerIdentifier);
+  }
+
+  @override
+  Future<bool> rotateRefreshGrant(
+    String presented,
+    AuthToken replacement,
+  ) async {
+    final query = Query<ManagedAuthToken>(context)
+      ..where((o) => o.refreshToken).equalTo(hashTokenForStorage(presented))
+      ..where((o) => o.issueDate)
+          .greaterThan(DateTime.now().toUtc().subtract(refreshLifetime))
+      ..values.accessToken = hashTokenForStorage(replacement.accessToken!)
+      ..values.refreshToken = hashTokenForStorage(replacement.refreshToken!)
+      ..values.scope = replacement.scopes?.join(' ')
+      ..values.issueDate = replacement.issueDate
+      ..values.expirationDate = replacement.expirationDate;
+    return await query.updateOne() != null;
   }
 
   @override

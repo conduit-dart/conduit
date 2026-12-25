@@ -1,6 +1,6 @@
 ## 8.0.0
 
- - **CHORE**: version bump to 8.0.0 to keep the workspace in lockstep. No changes in this package.
+ - **BREAKING**: MySQL connections require TLS and reject untrusted certificates by default. Explicitly pass `secure: false` only for isolated local tests.
 
 ## 7.0.0
 
