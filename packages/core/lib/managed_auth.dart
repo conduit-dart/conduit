@@ -365,6 +365,19 @@ class ManagedAuthDelegate<T extends ManagedAuthResourceOwner>
   }
 
   @override
+  Future updatePasswordHash(
+    AuthServer server,
+    ResourceOwner owner,
+    String hashedPassword,
+  ) {
+    final query = Query<T>(context)
+      ..where((o) => o.id).equalTo(owner.id)
+      ..values.hashedPassword = hashedPassword;
+
+    return query.update();
+  }
+
+  @override
   Future removeToken(AuthServer server, AuthCode grantedByCode) {
     final query = Query<ManagedAuthToken>(context)
       ..where((o) => o.code).equalTo(grantedByCode.code);

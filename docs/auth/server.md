@@ -112,6 +112,31 @@ The `managed_auth` library also declares two `ManagedObject<T>` subclasses. `Man
 final delegate = ManagedAuthDelegate(context, tokenLimit: 20);
 ```
 
+## Password hashes
+
+`AuthServer.hashPassword` returns a self-describing PBKDF2 hash such as
+`$pbkdf2-sha256$i=100000$<base64 key>`. The iteration count and hash
+function are stored with the hash, so `AuthServer.verifyPassword` (and the
+token endpoints) check each hash with the parameters it was made with.
+
+New hashes use `AuthServer.hashRounds`, 100,000 by default. PBKDF2 in
+conduit is pure Dart, so that costs roughly 125 ms per check in an AOT
+build; checks run on a background isolate (`hashOnBackgroundIsolate`) so
+they don't stall other requests. OWASP recommends 600,000 iterations for
+PBKDF2-HMAC-SHA256; raise `hashRounds` if your login rate allows it.
+
+Hashes written before conduit 8.0 are bare base64 keys with no recorded
+parameters. They still verify, using `AuthServer.legacyHashRounds` (1000,
+the old default; set it to whatever `hashRounds` you used before). After a
+successful login, `AuthServer` asks the delegate to replace a legacy or
+weaker hash through `AuthServerDelegate.updatePasswordHash`.
+`ManagedAuthDelegate` implements it, so stored hashes upgrade as users log
+in. A custom delegate that doesn't implement it keeps working with the old
+hash.
+
+A login for an unknown username runs the same hash check as a wrong
+password, so response time doesn't reveal which usernames exist.
+
 ## Configuring the Database
 
 `ManagedAuthDelegate<T>` requires database tables for its users, tokens and clients. Use the [database command-line tool](../db/db_tools.md) on your project to generate migration scripts and execute them against a database. This tool will see the declarations for your user type, `ManagedAuthToken` and `ManagedAuthClient` and create the appropriate tables.

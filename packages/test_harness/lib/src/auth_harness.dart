@@ -67,7 +67,7 @@ mixin TestHarnessAuthMixin<T extends ApplicationChannel>
     if (secret != null) {
       client
         ..salt = generateRandomSalt()
-        ..hashedSecret = generatePasswordHash(secret, client.salt!)
+        ..hashedSecret = authServer.hashPassword(secret, client.salt!)
         ..redirectURI = redirectUri;
     }
 
