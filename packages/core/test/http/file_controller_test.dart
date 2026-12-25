@@ -310,7 +310,10 @@ void main() {
       expect(c.resolveRequestPath("a/./b"), isNull);
       expect(c.resolveRequestPath("a\\..\\x"), isNull);
       expect(c.resolveRequestPath("a\u0000b"), isNull);
-      expect(c.resolveRequestPath("/etc/passwd"), endsWith("etc/passwd"));
+      expect(
+        c.resolveRequestPath("/etc/passwd"),
+        endsWith("etc${Platform.pathSeparator}passwd"),
+      );
       expect(
         c.resolveRequestPath("/etc/passwd"),
         startsWith(Directory("temp_files").absolute.path),
@@ -318,6 +321,20 @@ void main() {
       expect(c.resolveRequestPath(null), Directory("temp_files").absolute.path);
     });
   });
+
+  test('Only serves links whose targets remain inside the root', () async {
+    final outside = Directory.systemTemp.createTempSync('conduit-static-');
+    addTearDown(() => outside.deleteSync(recursive: true));
+    final other = File.fromUri(outside.uri.resolve('index.html'))
+      ..writeAsStringSync('private');
+    Link.fromUri(fileDirectory.uri.resolve('outside')).createSync(other.path);
+    Link.fromUri(fileDirectory.uri.resolve('folder')).createSync(outside.path);
+    Link.fromUri(fileDirectory.uri.resolve('inside'))
+        .createSync(htmlFile.absolute.path);
+    expect((await getFile('/outside')).statusCode, 404);
+    expect((await getFile('/folder/')).statusCode, 404);
+    expect((await getFile('/inside')).body, htmlContents);
+  }, skip: Platform.isWindows ? 'Symlink creation requires privileges' : false);
 
   group("Default caching", () {
     test("Uncached file has no cache-control", () async {
