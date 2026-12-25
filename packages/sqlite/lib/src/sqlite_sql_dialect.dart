@@ -83,6 +83,11 @@ class const SqliteSqlDialect() extends SqlDialect {
     if (type == ManagedPropertyType.document && value != null) {
       return json.encode(value);
     }
+    // The driver can't bind a DateTime. Store ISO-8601 UTC text, which
+    // sorts and compares correctly as TEXT.
+    if (value is DateTime) {
+      return value.toUtc().toIso8601String();
+    }
     return value;
   }
 
@@ -93,6 +98,9 @@ class const SqliteSqlDialect() extends SqlDialect {
   Object? decodeValue(Object? value, ManagedPropertyType? type) {
     if (type == ManagedPropertyType.document && value is String) {
       return json.decode(value);
+    }
+    if (type == ManagedPropertyType.datetime && value is String) {
+      return DateTime.parse(value);
     }
     return value;
   }

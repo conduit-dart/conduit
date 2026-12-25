@@ -141,6 +141,11 @@ class ColumnBuilder(
         final decoded =
             table?.dialect.decodeValue(value, p.type!.kind) ?? value;
         return Document(decoded);
+      } else if (p.type!.kind == ManagedPropertyType.datetime &&
+          value is! DateTime) {
+        // Text-backed dialects (sqlite) return datetimes as ISO-8601
+        // strings; let the dialect convert them back.
+        return table?.dialect.decodeValue(value, p.type!.kind) ?? value;
       }
     }
 
