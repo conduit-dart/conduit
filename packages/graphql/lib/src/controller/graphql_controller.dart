@@ -107,6 +107,23 @@ class GraphQLController(
 
   /// Per-request DataLoaderRegistry factory. See ctor docs.
   final DataLoaderRegistry Function()? dataLoaderRegistry,
+
+  /// The deepest selection-set nesting a document may have, counted
+  /// after expanding fragments. Deeper documents are rejected with 400
+  /// before execution. Null disables the check.
+  final int? maxDepth = 15,
+
+  /// The most field selections (including aliases and fields reached
+  /// through fragments) a document may have. Larger documents are
+  /// rejected with 400 before execution. Null disables the check.
+  final int? maxFieldSelections = 1000,
+
+  /// When false (the default), an exception thrown by a resolver is
+  /// reported to the client as "Internal server error" and logged at
+  /// `warning` with its stack trace. When true, the exception's
+  /// `toString()` is returned, which can include SQL, table names or
+  /// driver messages; enable it only in development.
+  final bool exposeErrorDetails = false,
 }) extends ResourceController {
   /// Builds a controller that serves [schema] over GraphQL-over-HTTP.
   ///
@@ -326,6 +343,15 @@ class GraphQLController(
     // than rejecting them; we add a minimal pre-validation pass so
     // typos and stale clients surface as HTTP 400 / `errors[]` per the
     // GraphQL-over-HTTP spec.
+    final limitErrors = _checkDocumentLimits(
+      document,
+      maxDepth: maxDepth,
+      maxFieldSelections: maxFieldSelections,
+    );
+    if (limitErrors.isNotEmpty) {
+      return _httpErrorResponse(HttpStatus.badRequest, limitErrors, request);
+    }
+
     final validationErrors = _validateFieldExistence(document, schema);
     if (validationErrors.isNotEmpty) {
       return _httpErrorResponse(
@@ -409,14 +435,17 @@ class GraphQLController(
       // failure represented in `errors[]`. (graphql_server2 v6.5.0
       // does not trap these into the result map itself; see the
       // README "G1 status & known limitations" section for context.)
-      logger.fine(
+      logger.warning(
         'GraphQL field resolver threw — surfacing as 200/errors',
         e,
         st,
       );
+      final message = exposeErrorDetails
+          ? e.toString()
+          : 'Internal server error';
       return _jsonResponse(HttpStatus.ok, {
         'data': null,
-        'errors': [_GqlError(e.toString()).toJson()],
+        'errors': [_GqlError(message).toJson()],
       }, request);
     }
   }
@@ -529,6 +558,72 @@ extension _IterableFirstOrNull<E> on Iterable<E> {
 /// common "typo in query" and "stale client" cases that production
 /// users hit first. Fragment spreads, inline fragments, and
 /// argument-shape validation are deferred to the upstream executor.
+/// Rejects documents whose depth or field count exceed the controller's
+/// limits, expanding named fragments (with cycle detection) and inline
+/// fragments. Traversal stops as soon as a limit is crossed, so a
+/// document built to expand exponentially is never fully walked.
+List<_GqlError> _checkDocumentLimits(
+  DocumentContext document, {
+  required int? maxDepth,
+  required int? maxFieldSelections,
+}) {
+  if (maxDepth == null && maxFieldSelections == null) return const [];
+
+  final fragments = <String, FragmentDefinitionContext>{
+    for (final f in document.definitions.whereType<FragmentDefinitionContext>())
+      if (f.name != null) f.name!: f,
+  };
+
+  var fields = 0;
+  String? failure;
+
+  void walk(SelectionSetContext? set, int depth, Set<String> inFragments) {
+    if (set == null || failure != null) return;
+    if (maxDepth != null && depth > maxDepth) {
+      failure = 'Query is nested more than $maxDepth levels deep.';
+      return;
+    }
+    for (final sel in set.selections) {
+      if (failure != null) return;
+      final field = sel.field;
+      if (field != null) {
+        fields++;
+        if (maxFieldSelections != null && fields > maxFieldSelections) {
+          failure = 'Query selects more than $maxFieldSelections fields.';
+          return;
+        }
+        walk(field.selectionSet, depth + 1, inFragments);
+        continue;
+      }
+      final inline = sel.inlineFragment;
+      if (inline != null) {
+        walk(inline.selectionSet, depth, inFragments);
+        continue;
+      }
+      final spread = sel.fragmentSpread;
+      if (spread != null) {
+        final name = spread.name;
+        if (name == null) continue;
+        if (inFragments.contains(name)) {
+          failure = 'Fragment "$name" spreads itself.';
+          return;
+        }
+        final def = fragments[name];
+        if (def == null) continue;
+        walk(def.selectionSet, depth, {...inFragments, name});
+      }
+    }
+  }
+
+  for (final op
+      in document.definitions.whereType<OperationDefinitionContext>()) {
+    walk(op.selectionSet, 1, const {});
+    if (failure != null) break;
+  }
+
+  return failure == null ? const [] : [_GqlError(failure!)];
+}
+
 List<_GqlError> _validateFieldExistence(
   DocumentContext document,
   GraphQLSchema schema,

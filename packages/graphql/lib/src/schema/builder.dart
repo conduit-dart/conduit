@@ -119,6 +119,25 @@ class SchemaBuilder({
   /// `offset: Int` arguments. The resolver lowers them to
   /// `Query.fetchLimit` / `Query.offset`.
   final bool generatePaginationArgs = false,
+
+  /// Decides which entities are projected into the schema.
+  ///
+  /// When null, every entity is exposed except the OAuth 2.0 storage
+  /// tables (`_authtoken`, `_authclient`; see [isAuthStorageEntity]).
+  /// A non-null predicate replaces that default, so an allowlist such as
+  /// `(e) => {User, Post}.contains(e.instanceType)` exposes exactly those
+  /// entities. Relationships into an excluded entity are omitted.
+  final bool Function(ManagedEntity entity)? includeEntity,
+
+  /// Decides which attributes are projected into object types and into
+  /// generated filter and sort inputs.
+  ///
+  /// When null, attributes declared with `@Column(omitByDefault: true)`
+  /// (for example `hashedPassword` and `salt` on
+  /// `ResourceOwnerTableDefinition`) are excluded. They are not returned
+  /// by default fetches, and exposing them as filter fields would turn
+  /// the API into a guessing oracle for their values.
+  final bool Function(ManagedAttributeDescription attribute)? includeAttribute,
 }) {
   /// Constructs a builder with optional overrides for the custom
   /// scalars used during emission and optional resolver / argument
@@ -150,11 +169,30 @@ class SchemaBuilder({
   final GraphQLScalarType<String, String> uuidScalar =
       uuidScalar ?? graphQLUUID;
 
+  /// Whether [entity] is one of the OAuth 2.0 storage tables from
+  /// `package:conduit_core/managed_auth.dart`. Their rows are live access
+  /// tokens, refresh tokens, authorization codes and client secret
+  /// hashes, so they are never exposed unless [includeEntity] opts in.
+  static bool isAuthStorageEntity(ManagedEntity entity) {
+    final table = entity.tableName.toLowerCase();
+    return table == "_authtoken" || table == "_authclient";
+  }
+
+  bool _isEntityExposed(ManagedEntity entity) =>
+      includeEntity?.call(entity) ?? !isAuthStorageEntity(entity);
+
+  bool _isAttributeExposed(ManagedAttributeDescription attribute) =>
+      includeAttribute?.call(attribute) ??
+      attribute.isIncludedInDefaultResultSet;
+
+  bool _isRelationshipExposed(ManagedRelationshipDescription rel) =>
+      _isEntityExposed(rel.destinationEntity);
+
   /// Derives a [GraphQLSchema] from [model].
   ///
   /// See class-level docs for the algorithm.
   GraphQLSchema fromManagedDataModel(ManagedDataModel model) {
-    final entities = model.entities.toList();
+    final entities = model.entities.where(_isEntityExposed).toList();
     if (entities.isEmpty) {
       throw ArgumentError(
         'SchemaBuilder.fromManagedDataModel requires at least one '
@@ -202,7 +240,8 @@ class SchemaBuilder({
     // back as empty stubs.
     for (final rel
         in entity.relationships.values
-            .whereType<ManagedRelationshipDescription>()) {
+            .whereType<ManagedRelationshipDescription>()
+            .where(_isRelationshipExposed)) {
       registry.putIfAbsent(
         rel.destinationEntity,
         () => GraphQLObjectType(
@@ -237,6 +276,7 @@ class SchemaBuilder({
       if (attr.isTransient && !attr.transientStatus!.isAvailableAsOutput) {
         continue;
       }
+      if (!_isAttributeExposed(attr)) continue;
       final f = _fieldForAttribute(attr);
       if (f != null) type.fields.add(f);
     }
@@ -245,6 +285,7 @@ class SchemaBuilder({
     for (final rel
         in entity.relationships.values
             .whereType<ManagedRelationshipDescription>()) {
+      if (!_isRelationshipExposed(rel)) continue;
       final f = _fieldForRelationship(rel, registry);
       if (f != null) type.fields.add(f);
     }
@@ -630,6 +671,7 @@ class SchemaBuilder({
       // column). Filtering on them requires evaluating the getter,
       // which the SQL backend can't do.
       if (attr.isTransient) continue;
+      if (!_isAttributeExposed(attr)) continue;
       final pred = _predicateInputForAttribute(attr);
       if (pred == null) continue;
       fields.add(
@@ -762,7 +804,7 @@ class SchemaBuilder({
 
     final names = entity.attributes.values
         .whereType<ManagedAttributeDescription>()
-        .where((a) => !a.isTransient)
+        .where((a) => !a.isTransient && _isAttributeExposed(a))
         .map((a) => a.name)
         .toList();
     if (names.isEmpty) return null;
@@ -1499,7 +1541,7 @@ class SchemaBuilder({
           'dataModel attached.',
         );
       }
-      sqlEntities.addAll(model.entities);
+      sqlEntities.addAll(model.entities.where(_isEntityExposed));
       for (final entity in sqlEntities) {
         final type = GraphQLObjectType(entity.name, _entityDescription(entity));
         sqlRegistry[entity] = type;

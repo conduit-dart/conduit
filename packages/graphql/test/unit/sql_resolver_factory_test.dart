@@ -53,6 +53,24 @@ void main() {
   });
 
   group('listResolverFor argument lowering', () {
+    test('no limit applies maxListResults', () async {
+      final query = buildQueryWithArgs(User, {});
+      expect(query.fetchLimit, equals(1000));
+    });
+
+    test('limit above maxListResults is clamped', () async {
+      final query = buildQueryWithArgs(User, {'limit': 1000000});
+      expect(query.fetchLimit, equals(1000));
+    });
+
+    test('maxListResults: null leaves lists unbounded', () async {
+      final unbounded = SqlResolverFactory(context, maxListResults: null);
+      final entity = dataModel.entityForType(User);
+      final query = Query.forEntity(entity, context);
+      unbounded.applyListArgs(query, entity, {});
+      expect(query.fetchLimit, equals(0));
+    });
+
     test('limit + offset land on Query.fetchLimit / Query.offset', () async {
       final query = buildQueryWithArgs(User, {'limit': 10, 'offset': 5});
       expect(query.fetchLimit, equals(10));

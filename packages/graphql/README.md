@@ -159,9 +159,37 @@ two unrelated `SchemaBuilder` classes — the migration helper from
 `conduit_core` and the GraphQL builder from this package. Hide whichever
 one you don't need at the call site.
 
+### What the walker exposes (and what it doesn't)
+
+A derived schema is a public read API over your tables. By default:
+
+* The OAuth 2.0 storage entities from `managed_auth.dart`
+  (`ManagedAuthToken` → `_authtoken`, `ManagedAuthClient` →
+  `_authclient`) are **not** exposed. Their rows are live access
+  tokens, refresh tokens, authorization codes and client secret hashes.
+  Relationships into them (such as `User.tokens`) are dropped too.
+* Columns declared `@Column(omitByDefault: true)`, which includes
+  `hashedPassword` and `salt` on `ResourceOwnerTableDefinition`, are
+  left out of object types and of the generated `where:` / `orderBy:`
+  inputs.
+
+Narrow this further with an allowlist, which replaces the default
+entity rule:
+
+```dart
+final schema = SchemaBuilder(
+  includeEntity: (e) => {User, Post, Comment}.contains(e.instanceType),
+  includeAttribute: (a) => a.isIncludedInDefaultResultSet && a.name != 'email',
+).fromManagedDataModel(dataModel);
+```
+
+The schema has no notion of who is asking. Put an `Authorizer` in front
+of the `GraphQLController` and use `FieldAuthPolicy` for per-field
+rules.
+
 ### What the walker emits
 
-* One `GraphQLObjectType` per `ManagedEntity`.
+* One `GraphQLObjectType` per exposed `ManagedEntity`.
 * Scalar columns lower per the table below.
 * Relationships surface in both directions: `User.posts: [Post!]!` and
   `Post.author: User!` are both present.
@@ -269,7 +297,9 @@ fields gain these arguments:
   primary sort, subsequent entries are tiebreakers.
 
 * **`limit: Int`** — caps the result set. Lowers to
-  `Query.fetchLimit`. `0` / unset means no limit.
+  `Query.fetchLimit`. Unset means `SqlResolverFactory.maxListResults`
+  (1000 by default), and larger values are clamped to it. Pass
+  `maxListResults: null` to the factory for unbounded lists.
 
 * **`offset: Int`** — skips the first N rows of the (sorted) result
   set. Lowers to `Query.offset`.
@@ -588,6 +618,14 @@ The runtime wrapping behavior is otherwise identical between sides.
   alongside an explicit `FieldAuthPolicy` lookup. A future
   `build_runner` transformer can emit the policy from the source.
 
+## Query limits
+
+`GraphQLController` rejects, with HTTP 400 and before execution, a
+document that is nested more than `maxDepth` levels (default 15) or
+selects more than `maxFieldSelections` fields (default 1000, counting
+aliases and fields reached through fragments). Self-referencing
+fragments are rejected. Pass `null` for either limit to disable it.
+
 ## Known limitations (G1)
 
 * `graphql_server2` v6.5.0 silently drops field selections that don't
@@ -597,7 +635,10 @@ The runtime wrapping behavior is otherwise identical between sides.
   not yet checked by the local validator and fall through to the
   upstream executor.
 * Field-resolver runtime errors are surfaced as a single error with the
-  thrown object's `toString()` as `message`. Path information is not
+  message `Internal server error`; the exception and stack trace are
+  logged at `warning`. Pass `exposeErrorDetails: true` to
+  `GraphQLController` (development only) to return the thrown object's
+  `toString()` instead. Path information is not
   yet populated; `graphql_server2` does not attribute paths to its
   thrown `GraphQLException`s, and the path machinery lands in G3
   alongside the dataloader.
