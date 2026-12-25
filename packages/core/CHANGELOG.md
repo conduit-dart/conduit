@@ -1,5 +1,7 @@
 ## 8.0.0
 
+ - **BREAKING**: Managed refresh tokens rotate after each use and expire after 30 days by default. Clients must save the replacement refresh token.
+
 > Note: Security release. Breaking changes are listed in [the 8.0 migration guide](https://github.com/conduit-dart/conduit/blob/master/docs/migration/8.0.md).
 
  - **SECURITY**(core): `FileController` no longer serves files outside its directory. Percent-encoded separators (`..%2f`, `%2fetc%2f…`, `..%5c`) used to resolve to arbitrary files ([#345](https://github.com/conduit-dart/conduit/pull/345)).
