@@ -27,7 +27,7 @@ class MysqlPersistentStore extends PersistentStore with MysqlSchemaGenerator {
     this.host,
     this.port,
     this.databaseName, {
-    this.secure = false,
+    this.secure = true,
     this.timeZone = '+00:00',
   });
 
@@ -40,7 +40,7 @@ class MysqlPersistentStore extends PersistentStore with MysqlSchemaGenerator {
     this.host,
     this.port,
     this.databaseName, {
-    this.secure = false,
+    this.secure = true,
     this.timeZone = '+00:00',
   });
 
@@ -52,11 +52,7 @@ class MysqlPersistentStore extends PersistentStore with MysqlSchemaGenerator {
   final int port;
   final String databaseName;
 
-  /// Whether to enable TLS. The driver defaults to `secure: true`,
-  /// but local-dev MySQL boxes rarely have a cert configured. We
-  /// flip the default off here so the developer experience matches
-  /// the Postgres store (which defaults to `sslMode: disable`); set
-  /// to `true` for production.
+  /// Require verified TLS by default. Only set false for isolated local tests.
   final bool secure;
 
   /// Time zone passed to the connection. `+00:00` matches the
@@ -89,6 +85,8 @@ class MysqlPersistentStore extends PersistentStore with MysqlSchemaGenerator {
         password: password,
         databaseName: databaseName,
         secure: secure,
+        // mysql_dart 1.x otherwise accepts untrusted certificates.
+        onBadCertificate: (_) => false,
       );
       await conn.connect();
       // Best-effort time-zone alignment so DATETIME literals round-trip
