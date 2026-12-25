@@ -123,6 +123,9 @@ class CORSPolicy {
 
     final headers = <String, dynamic>{};
     headers["Access-Control-Allow-Origin"] = origin;
+    // The response depends on the request's Origin; without Vary a shared
+    // cache can serve one origin's CORS headers to another.
+    headers["Vary"] = "Origin";
 
     if (exposedResponseHeaders.isNotEmpty) {
       headers["Access-Control-Expose-Headers"] = exposedResponseHeaders.join(
@@ -219,6 +222,7 @@ class CORSPolicy {
       "Access-Control-Allow-Origin": req.raw.headers.value("origin"),
       "Access-Control-Allow-Methods": allowedMethods.join(", "),
       "Access-Control-Allow-Headers": allowedRequestHeaders.join(", "),
+      "Vary": "Origin",
     };
 
     if (allowCredentials) {

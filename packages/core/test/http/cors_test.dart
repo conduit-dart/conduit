@@ -89,6 +89,7 @@ void main() {
         );
         expect(resp.statusCode, 404);
         expect(resp.headers["access-control-allow-origin"], "http://abc.com");
+        expect(resp.headers["vary"], "Origin");
         expect(resp.headers["access-control-allow-headers"], isNull);
         expect(resp.headers["access-control-allow-methods"], isNull);
         expect(resp.headers["access-control-expose-headers"], isNull);
@@ -423,6 +424,7 @@ void main() {
       expect(resp.headers.value("access-control-expose-headers"), isNull);
       expect(resp.headers.value("access-control-allow-credentials"), "true");
       expect(resp.headers.value("access-control-max-age"), "86400");
+      expect(resp.headers.value("vary"), "Origin");
     });
 
     test("If one allow header is available", () async {

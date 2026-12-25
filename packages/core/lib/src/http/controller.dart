@@ -269,7 +269,19 @@ abstract class Controller
       final p = lastPolicyController.policy;
       if (p != null) {
         if (p.isRequestOriginAllowed(req.raw)) {
-          resp.headers.addAll(p.headersForRequest(req));
+          final cors = p.headersForRequest(req);
+          // Keep a Vary the application already set (e.g. Accept-Language).
+          final varyKey = resp.headers.keys.firstWhere(
+            (k) => k.toLowerCase() == "vary",
+            orElse: () => "",
+          );
+          if (varyKey.isNotEmpty && cors.containsKey("Vary")) {
+            final existing = "${resp.headers.remove(varyKey)}";
+            cors["Vary"] = existing.toLowerCase().contains("origin")
+                ? existing
+                : "$existing, ${cors["Vary"]}";
+          }
+          resp.headers.addAll(cors);
         }
       }
     }

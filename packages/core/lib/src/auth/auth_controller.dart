@@ -67,6 +67,7 @@ class AuthController extends ResourceController {
     @Bind.query("code") String? authCode,
     @Bind.query("grant_type") String? grantType,
     @Bind.query("scope") String? scope,
+    @Bind.query("redirect_uri") String? redirectURI,
   }) async {
     AuthBasicCredentials basicRecord;
     try {
@@ -106,6 +107,7 @@ class AuthController extends ResourceController {
           authCode,
           basicRecord.username,
           basicRecord.password,
+          redirectURI: redirectURI,
         );
 
         return AuthController.tokenResponse(token);

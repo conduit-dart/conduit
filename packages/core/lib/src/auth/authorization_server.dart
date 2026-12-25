@@ -518,6 +518,7 @@ class AuthServer implements AuthValidator, APIComponentDocumenter {
   /// Exchanges a valid authorization code for an [AuthToken].
   ///
   /// If the authorization code has not expired, has not been used, matches the client ID,
+  /// [redirectURI] (when given) matches the client's redirect URI,
   /// and the client secret is correct, it will return a valid [AuthToken]. Otherwise,
   /// it will throw an appropriate [AuthRequestError].
   Future<AuthToken> exchange(
@@ -525,6 +526,7 @@ class AuthServer implements AuthValidator, APIComponentDocumenter {
     String clientID,
     String? clientSecret, {
     int expirationInSeconds = 3600,
+    String? redirectURI,
   }) async {
     if (clientID.isEmpty) {
       throw AuthServerException(AuthRequestError.invalidClient, null);
@@ -560,6 +562,12 @@ class AuthServer implements AuthValidator, APIComponentDocumenter {
 
     // check that client ids match
     if (authCode.clientID != client.id) {
+      throw AuthServerException(AuthRequestError.invalidGrant, client);
+    }
+
+    // RFC 6749 §4.1.3: a redirect_uri sent with the token request must be
+    // the one the code was issued for, which is the client's registered URI.
+    if (redirectURI != null && redirectURI != client.redirectURI) {
       throw AuthServerException(AuthRequestError.invalidGrant, client);
     }
 
