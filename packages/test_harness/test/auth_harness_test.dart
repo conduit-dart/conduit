@@ -29,7 +29,7 @@ void main() {
 
     final q = Query<ManagedAuthToken>(harness.context!)
       ..where((o) => o.accessToken)
-          .equalTo((authHeader as String).substring(7));
+          .equalTo(hashTokenForStorage((authHeader as String).substring(7)));
     final token = await q.fetchOne();
     expect(token!.client.id, "id");
   });
@@ -55,7 +55,7 @@ void main() {
 
     final q = Query<ManagedAuthToken>(harness.context!)
       ..where((o) => o.accessToken)
-          .equalTo((authHeader as String).substring(7));
+          .equalTo(hashTokenForStorage((authHeader as String).substring(7)));
     final token = await q.fetchOne();
     expect(token!.client.id, "confidential-id");
   });
