@@ -116,6 +116,12 @@ class const SqliteSqlDialect() extends SqlDialect {
   @override
   String get caseInsensitiveLikeOperator => 'LIKE';
 
+  /// SQLite has no default LIKE escape character; without this clause the
+  /// backslashes [escapeLikePattern] adds would be matched literally and
+  /// `%` / `_` in user input would stay wildcards.
+  @override
+  String get likeEscapeClause => r" ESCAPE '\'";
+
   // SQLite uses standard `IS NULL` / `IS NOT NULL` (the inherited defaults
   // are correct).
 
