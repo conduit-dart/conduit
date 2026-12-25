@@ -200,6 +200,79 @@ void main() {
     });
   });
 
+  group("Password hash upgrade", () {
+    late AuthServer auth;
+    late User createdUser;
+    setUp(() async {
+      auth = AuthServer(storage, hashRounds: 2000);
+      // createUsers stores legacy bare-base64 hashes (1000 rounds).
+      createdUser = (await createUsers(context, 1)).first;
+    });
+
+    Future<String?> storedHash() async {
+      final q = Query<User>(context)
+        ..where((u) => u.id).equalTo(createdUser.id)
+        ..returningProperties((u) => [u.id, u.hashedPassword]);
+      return (await q.fetchOne())!.hashedPassword;
+    }
+
+    test("Legacy hash is replaced after a successful login", () async {
+      expect(await storedHash(), isNot(startsWith(passwordHashPrefix)));
+
+      await auth.authenticate(
+        createdUser.username,
+        User.defaultPassword,
+        "com.stablekernel.app1",
+        "kilimanjaro",
+      );
+
+      final upgraded = await storedHash();
+      expect(upgraded, startsWith(r"$pbkdf2-sha256$i=2000$"));
+
+      // The upgraded hash still authenticates.
+      final token = await auth.authenticate(
+        createdUser.username,
+        User.defaultPassword,
+        "com.stablekernel.app1",
+        "kilimanjaro",
+      );
+      expect(token.accessToken, isString);
+      expect(await storedHash(), upgraded);
+    });
+
+    test("Failed login does not touch the stored hash", () async {
+      final before = await storedHash();
+      await expectLater(
+        auth.authenticate(
+          createdUser.username,
+          "wrong",
+          "com.stablekernel.app1",
+          "kilimanjaro",
+        ),
+        throwsA(isA<AuthServerException>()),
+      );
+      expect(await storedHash(), before);
+    });
+
+    test("Unknown user fails like a wrong password", () async {
+      await expectLater(
+        auth.authenticate(
+          "nobody@stablekernel.com",
+          "x",
+          "com.stablekernel.app1",
+          "kilimanjaro",
+        ),
+        throwsA(
+          isA<AuthServerException>().having(
+            (e) => e.reason,
+            "reason",
+            AuthRequestError.invalidGrant,
+          ),
+        ),
+      );
+    });
+  });
+
   group("Token behavior via authenticate", () {
     late AuthServer auth;
     late User createdUser;

@@ -30,7 +30,7 @@ class CLIAuthAddClient extends CLICommand
 
   @Option(
     "hash-function",
-    help: "Hash function to apply when hashing secret. Must match AuthServer.hashFunction.",
+    help: "Hash function to apply when hashing secret. Recorded in the stored hash, so it need not match AuthServer.hashFunction.",
     defaultsTo: "sha256",
     allowed: ["sha256", "sha1", "md5"],
   )
@@ -45,8 +45,8 @@ class CLIAuthAddClient extends CLICommand
 
   @Option(
     "hash-rounds",
-    help: "Number of hash rounds to apply to secret. Must match AuthServer.hashRounds.",
-    defaultsTo: "1000",
+    help: "Number of PBKDF2 rounds to apply to secret. Recorded in the stored hash, so it need not match AuthServer.hashRounds.",
+    defaultsTo: "100000",
   )
   int get hashRounds => decode<int>("hash-rounds");
 
