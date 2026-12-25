@@ -6,3 +6,8 @@ build/
 .github/
 .gitignore
 .packages
+# Test-only TLS keys (ci/*.pem, ci/ssl/). Published images must not ship
+# private keys, even throwaway ones.
+ci/*.pem
+ci/ssl/
+**/*.key

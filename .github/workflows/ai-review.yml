@@ -18,8 +18,6 @@ concurrency:
 
 permissions:
   contents: read
-  issues: write
-  pull-requests: write
 
 jobs:
   gate:
@@ -53,28 +51,33 @@ jobs:
     if: needs.gate.outputs.ok == 'true'
     runs-on: [self-hosted, conduit-ai]
     timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     env:
       REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number }}
       HEAD_REF: ${{ github.head_ref }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
 
       - name: Load issue context
         env:
           GH_TOKEN: ${{ github.token }}
+          AI_APP_ID: ${{ secrets.AI_APP_ID }}
         run: |
           issue=$(sed -nE 's#^claude/ai-issue-([0-9]+)-.*#\1#p' <<<"$HEAD_REF")
           [ -n "$issue" ] || { echo "cannot read an issue number from $HEAD_REF" >&2; exit 1; }
           echo "ISSUE=$issue" >> "$GITHUB_ENV"
           mkdir -p .ai
-          gh issue view "$issue" --repo "$REPO" --json number,title,body,comments > .ai/issue.json
-          jq -r '[.comments[] | select(.body | startswith("<!-- conduit-ai:research -->"))] | last | .body // ""' \
-            .ai/issue.json > .ai/research.md
+          ISSUE="$issue" tool/ai/trusted-issue.sh .ai/issue.json
+          tool/ai/pipeline-note.sh .ai/issue.json '<!-- conduit-ai:research -->' > .ai/research.md
           git fetch -q origin master
 
       - name: Review (agent)

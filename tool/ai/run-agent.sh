@@ -26,11 +26,17 @@ stage=$(basename "$prompt_file" .md)
 model_args=()
 if [ -n "${AI_MODEL:-}" ]; then model_args=(--model "$AI_MODEL"); fi
 
+# Subprocesses the agent starts (Bash(dart:*) runs arbitrary Dart, and test
+# code runs too) must not inherit CLAUDE_CODE_OAUTH_TOKEN. Claude Code
+# strips its own and cloud credentials from child environments when this
+# is set.
+export CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1
+
 claude -p "$(cat "$prompt_file")" \
   "${model_args[@]}" \
   --max-turns "$max_turns" \
   --allowedTools "$allowed" \
-  --disallowedTools "Read(/proc/**),Read(/home/runner/.credentials*),Read(/home/runner/.runner*),Read(/home/runner/.claude/**),Read(~/.claude/**)" \
+  --disallowedTools "Read(/proc/**),Read(/home/runner/.credentials*),Read(/home/runner/.runner*),Read(/home/runner/.claude/**),Read(~/.claude/**),Read(**/.git/config)" \
   --output-format json \
   > ".ai/${stage}-run.json"
 
