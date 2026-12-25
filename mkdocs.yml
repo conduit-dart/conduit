@@ -83,6 +83,7 @@ nav:
         - 'Deploying without aqueduct serve (VM)': 'deploy/script.md'
     - Migration:
         - 'Overview': 'migration/README.md'
+        - '8.0': 'migration/8.0.md'
         - '7.0': 'migration/7.0.md'
         - '6.0': 'migration/6.0.md'
         - '4.3.6': 'migration/4.3.6.md'

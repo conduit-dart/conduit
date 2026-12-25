@@ -11,3 +11,9 @@
   dialect-agnostic `newQuery<T>`; Dart `>=3.12.0`. §10 tracks what is on
   `master` for the next release (Dart `>=3.13.0`, shared lint floor,
   `analyzer ^13`).
+* [8.0](8.0.md) — security release: `FileController` path traversal fixed;
+  OAuth tokens stored as digests (users sign in again); self-describing
+  PBKDF2 hashes at 100k rounds, upgraded on login; implicit grant off by
+  default; GraphQL schema derivation no longer exposes `managed_auth`
+  tables or `omitByDefault` columns, plus query limits; strict Postgres
+  `sslMode`.

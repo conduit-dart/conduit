@@ -1,6 +1,6 @@
 name: conduit
 description: A modern HTTP server application framework, ORM and OAuth2 provider with OpenAPI 3.0 integration. Foundation for REST, RPC or GraphQL services.
-version: 7.0.0
+version: 8.0.0
 home: https://www.theconduit.dev
 repository: https://github.com/conduit-dart/conduit
 issue_tracker: https://github.com/conduit-dart/conduit/issues
@@ -12,14 +12,14 @@ resolution: workspace
 dependencies:
   args: ^2.4.2
   collection: ^1.18.0
-  conduit_common: ^7.0.0
-  conduit_config: ^7.0.0
-  conduit_core: ^7.0.0
-  conduit_isolate_exec: ^7.0.0
-  conduit_open_api: ^7.0.0
-  conduit_password_hash: ^7.0.0
-  conduit_postgresql: ^7.0.0
-  conduit_runtime: ^7.0.0
+  conduit_common: ^8.0.0
+  conduit_config: ^8.0.0
+  conduit_core: ^8.0.0
+  conduit_isolate_exec: ^8.0.0
+  conduit_open_api: ^8.0.0
+  conduit_password_hash: ^8.0.0
+  conduit_postgresql: ^8.0.0
+  conduit_runtime: ^8.0.0
   crypto: ^3.0.3
   io: ^1.0.4
   logging: ^1.2.0
