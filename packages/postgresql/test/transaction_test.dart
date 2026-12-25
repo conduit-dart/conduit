@@ -136,7 +136,7 @@ void main() {
       expect(
         e.toString(),
         contains(
-          "Attempting to execute query on connection while inside a `runTx` call.",
+          "Attempting to execute query on connection while inside a `runTx` call",
         ),
       );
     }
