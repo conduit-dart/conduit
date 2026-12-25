@@ -28,8 +28,8 @@ Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  conduit_core: ^6.0.0
-  conduit_graphql: ^6.0.0
+  conduit_core: ^8.0.0
+  conduit_graphql: ^8.0.0
 ```
 
 `conduit_graphql` re-exports the surfaces of `graphql_schema2`,

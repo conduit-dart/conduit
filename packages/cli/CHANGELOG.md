@@ -1,3 +1,11 @@
+## 8.0.0
+
+> Note: Security release. Breaking changes are listed in [the 8.0 migration guide](https://github.com/conduit-dart/conduit/blob/master/docs/migration/8.0.md).
+
+ - **SECURITY**(cli): `conduit document serve` binds 127.0.0.1 by default (`--address` to change). Together with the `FileController` traversal, it exposed local files to the network ([#345](https://github.com/conduit-dart/conduit/pull/345)).
+ - **SECURITY**(cli): the `db_and_auth` template HTML-escapes the login page (reflected XSS), renders it only for registered clients, and rejects `id`, `hashedPassword` and `salt` in request bodies ([#347](https://github.com/conduit-dart/conduit/pull/347)).
+ - **BREAKING**(cli): `conduit auth add-client` writes self-describing secret hashes, 100,000 rounds by default ([#350](https://github.com/conduit-dart/conduit/pull/350)).
+
 ## 7.0.0
 
 > Note: Breaking constraint change — minimum Dart SDK is now `>=3.12.0`. Major version bump because raising the minimum SDK is breaking per pub semver convention.

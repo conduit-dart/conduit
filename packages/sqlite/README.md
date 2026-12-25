@@ -8,7 +8,7 @@ test fixtures and edge / single-file deployments.
 
 ```yaml
 dependencies:
-  conduit_sqlite: ^7.0.0
+  conduit_sqlite: ^8.0.0
 ```
 
 `package:sqlite3` loads the system `libsqlite3` at runtime; on Windows you

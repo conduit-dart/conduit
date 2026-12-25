@@ -3,6 +3,29 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-24 — 8.0.0
+
+Security release. Every package is released at `8.0.0`; see each package's
+`CHANGELOG.md` and [the 8.0 migration guide](docs/migration/8.0.md).
+
+Packages with breaking changes: `conduit_core`, `conduit`,
+`conduit_graphql`, `conduit_postgresql`.
+
+Highlights:
+
+ - `FileController` path traversal through percent-encoded separators
+   (arbitrary file read) fixed; `conduit document serve` binds loopback.
+ - Derived GraphQL schemas no longer expose OAuth tokens, client secret
+   hashes or password hashes.
+ - Reflected XSS on the `db_and_auth` template login page fixed.
+ - OAuth tokens and codes stored as digests; single-use code exchange;
+   PBKDF2 hashes self-describing at 100k rounds with upgrade on login.
+ - Unauthenticated memory exhaustion via the `AuthScope` cache fixed.
+ - Credentials redacted from logs; credentials in URLs refused; implicit
+   grant off by default.
+ - AI pipeline only trusts its own App's pipeline notes; workflow actions
+   pinned.
+
 ## 2026-05-06
 
 ### Changes

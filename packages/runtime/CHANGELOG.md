@@ -1,3 +1,7 @@
+## 8.0.0
+
+ - **CHORE**: version bump to 8.0.0 to keep the workspace in lockstep. No changes in this package.
+
 ## 7.0.0
 
 > Note: Breaking constraint change — minimum Dart SDK is now `>=3.12.0`. Major version bump because raising the minimum SDK is breaking per pub semver convention.

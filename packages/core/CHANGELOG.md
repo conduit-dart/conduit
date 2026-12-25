@@ -1,3 +1,18 @@
+## 8.0.0
+
+> Note: Security release. Breaking changes are listed in [the 8.0 migration guide](https://github.com/conduit-dart/conduit/blob/master/docs/migration/8.0.md).
+
+ - **SECURITY**(core): `FileController` no longer serves files outside its directory. Percent-encoded separators (`..%2f`, `%2fetc%2f…`, `..%5c`) used to resolve to arbitrary files ([#345](https://github.com/conduit-dart/conduit/pull/345)).
+ - **SECURITY**(core): the `AuthScope` parse cache is bounded (`AuthScope.maxCachedScopes`). Unauthenticated token requests could grow it until the isolate ran out of memory ([#346](https://github.com/conduit-dart/conduit/pull/346)).
+ - **SECURITY**(core): `AuthRedirectController` renders no login page for an unknown client, answers a missing `client_id` with 400, and sends `X-Frame-Options: DENY`, `frame-ancestors 'none'` and `no-store` ([#347](https://github.com/conduit-dart/conduit/pull/347)).
+ - **FIX**(core): response headers replace `dart:io` defaults of the same name instead of being appended ([#347](https://github.com/conduit-dart/conduit/pull/347)).
+ - **BREAKING** **SECURITY**(core): password and client-secret hashes are self-describing (`$pbkdf2-sha256$i=…$…`). New hashes use 100,000 rounds, and legacy hashes verify and are upgraded on login (`AuthServerDelegate.updatePasswordHash`). Checks run on a background isolate, and unknown usernames take as long as wrong passwords ([#350](https://github.com/conduit-dart/conduit/pull/350)).
+ - **BREAKING** **SECURITY**(core): `ManagedAuthDelegate` stores SHA-256 digests of tokens and codes (`hashTokenForStorage`), and code exchange is single-use at the database. Existing tokens stop validating ([#356](https://github.com/conduit-dart/conduit/pull/356)).
+ - **SECURITY**(core): `Request.toDebugString` redacts credential headers and query parameters. The token and authorization endpoints refuse credentials in the URL query. `AuthBasicCredentials.toString()` omits the password ([#351](https://github.com/conduit-dart/conduit/pull/351)).
+ - **FIX**(core): an oversized chunked body stops being read instead of throwing once per remaining chunk, and bodies are buffered as bytes ([#352](https://github.com/conduit-dart/conduit/pull/352)).
+ - **BREAKING** **SECURITY**(core): `AuthRedirectController.allowsImplicit` defaults to false. The Bearer and Basic parsers are anchored and case-insensitive, and Basic credentials are decoded as UTF-8. `redirect_uri` is checked on code exchange, and CORS responses send `Vary: Origin` ([#357](https://github.com/conduit-dart/conduit/pull/357)).
+ - **FEAT**(db): `SqlDialect.likeEscapeClause`, and `decodeValue` for datetime columns ([#354](https://github.com/conduit-dart/conduit/pull/354)).
+
 ## 7.0.0
 
 > Note: Breaking constraint change — minimum Dart SDK is now `>=3.12.0`. Major version bump because raising the minimum SDK is breaking per pub semver convention.
