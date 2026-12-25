@@ -317,7 +317,13 @@ class AuthScope {
     }
 
     final scope = AuthScope._parse(scopeString);
-    _cache[scopeString] = scope;
+    // Scope strings arrive from unauthenticated requests (`scope=` on the
+    // token endpoint), so the cache must not grow with attacker input.
+    // Real applications use a small, fixed set of scopes; once the cache
+    // is full, further scopes are parsed but not retained.
+    if (_cache.length < maxCachedScopes) {
+      _cache[scopeString] = scope;
+    }
     return scope;
   }
 
@@ -378,6 +384,12 @@ class AuthScope {
   }
 
   static final Map<String, AuthScope> _cache = {};
+
+  /// The maximum number of distinct parsed scopes kept in memory.
+  static int maxCachedScopes = 1024;
+
+  /// The number of parsed scopes currently cached.
+  static int get cachedScopeCount => _cache.length;
 
   final String _scopeString;
 

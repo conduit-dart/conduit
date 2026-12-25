@@ -339,4 +339,30 @@ void main() {
       expect(c.allowedScopes!.any((s) => s.isExactly("cba")), true);
     });
   });
+
+  group("Scope cache", () {
+    test("Distinct scope strings do not grow the cache without bound", () {
+      final saved = AuthScope.maxCachedScopes;
+      addTearDown(() => AuthScope.maxCachedScopes = saved);
+      AuthScope.maxCachedScopes = AuthScope.cachedScopeCount + 10;
+
+      for (var i = 0; i < 5000; i++) {
+        final s = AuthScope("cache_bound_test_$i:read");
+        expect(s.toString(), "cache_bound_test_$i:read");
+      }
+
+      expect(AuthScope.cachedScopeCount, AuthScope.maxCachedScopes);
+    });
+
+    test("Scopes past the cache limit still compare correctly", () {
+      final saved = AuthScope.maxCachedScopes;
+      addTearDown(() => AuthScope.maxCachedScopes = saved);
+      AuthScope.maxCachedScopes = 0;
+
+      final a = AuthScope("uncached:read");
+      final b = AuthScope("uncached");
+      expect(a.isSubsetOrEqualTo(b), true);
+      expect(b.isSubsetOrEqualTo(a), false);
+    });
+  });
 }
