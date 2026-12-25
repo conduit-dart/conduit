@@ -253,6 +253,72 @@ void main() {
     expect(json.decode(response.body), {"k": "v"});
   });
 
+  group("Path traversal", () {
+    final secret = File.fromUri(
+      Directory.current.uri.resolve("file_controller_secret.txt"),
+    );
+    setUpAll(() => secret.writeAsStringSync("SECRET"));
+    tearDownAll(() {
+      if (secret.existsSync()) secret.deleteSync();
+    });
+
+    // Raw request targets: package:http would normalize some of these.
+    Future<(int, String)> rawGet(String target) async {
+      final req = await client.openUrl(
+        "GET",
+        Uri.parse("http://localhost:$serverPort$target"),
+      );
+      final res = await req.close();
+      return (res.statusCode, await res.transform(utf8.decoder).join());
+    }
+
+    for (final target in [
+      "/files/..%2ffile_controller_secret.txt",
+      "/files/%2e%2e%2ffile_controller_secret.txt",
+      "/files/%2e%2e/file_controller_secret.txt",
+      "/files/subdir/..%2f..%2ffile_controller_secret.txt",
+      "/files/..%5cfile_controller_secret.txt",
+      "/files/%2fetc%2fhostname",
+      "/files/%2f%2fetc%2fhostname",
+      "/files/..%2f..%2f..%2f..%2f..%2f..%2fetc%2fhostname",
+      "/files/.%2f..%2ffile_controller_secret.txt",
+      "/files/file.json%00.html",
+      "/redirect/..%2ffile_controller_secret.txt",
+    ]) {
+      test("$target does not escape the served directory", () async {
+        final (status, body) = await rawGet(target);
+        expect(body, isNot(contains("SECRET")));
+        if (target.startsWith("/files/")) {
+          expect(status, 404);
+        }
+      });
+    }
+
+    test(
+      "Encoded separators inside the served directory still resolve",
+      () async {
+        final (status, body) = await rawGet("/files/subdir%2findex.html");
+        expect(status, 200);
+        expect(body, htmlContents);
+      },
+    );
+
+    test("resolveRequestPath rejects escapes and keeps paths in the root", () {
+      final c = FileController("temp_files");
+      expect(c.resolveRequestPath("../x"), isNull);
+      expect(c.resolveRequestPath("a/../../x"), isNull);
+      expect(c.resolveRequestPath("a/./b"), isNull);
+      expect(c.resolveRequestPath("a\\..\\x"), isNull);
+      expect(c.resolveRequestPath("a\u0000b"), isNull);
+      expect(c.resolveRequestPath("/etc/passwd"), endsWith("etc/passwd"));
+      expect(
+        c.resolveRequestPath("/etc/passwd"),
+        startsWith(Directory("temp_files").absolute.path),
+      );
+      expect(c.resolveRequestPath(null), Directory("temp_files").absolute.path);
+    });
+  });
+
   group("Default caching", () {
     test("Uncached file has no cache-control", () async {
       final response = await getCacheableFile("/file.json");

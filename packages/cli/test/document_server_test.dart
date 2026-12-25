@@ -46,6 +46,8 @@ void main() {
 
     final response = await http.get(Uri.parse("http://localhost:8111"));
     expect(response.body, contains("redoc spec-url='openapi.json'"));
+    // Loopback by default: the page is not exposed to the network.
+    expect(projectUnderTestCli.output, contains("http://127.0.0.1:8111/"));
 
     task.process!.stop(0);
     expect(await task.exitCode, 0);
