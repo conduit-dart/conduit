@@ -442,7 +442,9 @@ class AuthServer implements AuthValidator, APIComponentDocumenter {
       ..accessToken = randomStringOfLength(32)
       ..issueDate = now
       ..expirationDate = now.add(Duration(seconds: diff.inSeconds)).toUtc()
-      ..refreshToken = t.refreshToken
+      // The presented token, not t.refreshToken: a delegate may store only
+      // a digest of the refresh token, and the client needs the token itself.
+      ..refreshToken = refreshToken
       ..type = t.type
       ..scopes = updatedScopes
       ..resourceOwnerIdentifier = t.resourceOwnerIdentifier

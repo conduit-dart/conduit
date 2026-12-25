@@ -24,6 +24,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:conduit_core/src/auth/authorization_server.dart';
 import 'package:conduit_core/src/auth/exceptions.dart';
@@ -34,6 +35,15 @@ import 'package:conduit_core/src/db/managed/context.dart';
 import 'package:conduit_core/src/db/managed/object.dart';
 import 'package:conduit_core/src/db/managed/set.dart';
 import 'package:conduit_core/src/db/query/query.dart';
+import 'package:crypto/crypto.dart';
+
+/// The value [ManagedAuthDelegate] stores in place of an access token,
+/// refresh token or authorization code: its SHA-256 digest, hex-encoded.
+///
+/// Tokens are 32 random characters from a 62-symbol alphabet, so a plain
+/// digest is enough; a database leak then yields no usable bearer tokens.
+String hashTokenForStorage(String token) =>
+    sha256.convert(utf8.encode(token)).toString();
 
 /// Represent an OAuth 2.0 authorization token and authorization code.
 ///
@@ -339,18 +349,27 @@ class ManagedAuthDelegate<T extends ManagedAuthResourceOwner>
 
     final query = Query<ManagedAuthToken>(context);
     if (byAccessToken != null) {
-      query.where((o) => o.accessToken).equalTo(byAccessToken);
+      query
+          .where((o) => o.accessToken)
+          .equalTo(hashTokenForStorage(byAccessToken));
     } else if (byRefreshToken != null) {
-      query.where((o) => o.refreshToken).equalTo(byRefreshToken);
+      query
+          .where((o) => o.refreshToken)
+          .equalTo(hashTokenForStorage(byRefreshToken));
     } else {
       throw ArgumentError(
         "Exactly one of 'byAccessToken' or 'byRefreshToken' must be non-null.",
       );
     }
 
-    final token = await query.fetchOne();
-
-    return token?.asToken();
+    final token = (await query.fetchOne())?.asToken();
+    // Only digests are stored. Hand back the token that was presented; the
+    // other one stays a digest, which updateToken accepts.
+    if (token != null) {
+      if (byAccessToken != null) token.accessToken = byAccessToken;
+      if (byRefreshToken != null) token.refreshToken = byRefreshToken;
+    }
+    return token;
   }
 
   @override
@@ -380,7 +399,7 @@ class ManagedAuthDelegate<T extends ManagedAuthResourceOwner>
   @override
   Future removeToken(AuthServer server, AuthCode grantedByCode) {
     final query = Query<ManagedAuthToken>(context)
-      ..where((o) => o.code).equalTo(grantedByCode.code);
+      ..where((o) => o.code).equalTo(_codeDigest(grantedByCode.code));
 
     return query.delete();
   }
@@ -391,12 +410,19 @@ class ManagedAuthDelegate<T extends ManagedAuthResourceOwner>
     AuthToken token, {
     AuthCode? issuedFrom,
   }) async {
-    final storage = ManagedAuthToken.fromToken(token);
+    final storage = ManagedAuthToken.fromToken(token)
+      ..accessToken = _digestOrNull(token.accessToken)
+      ..refreshToken = _digestOrNull(token.refreshToken);
     final query = Query<ManagedAuthToken>(context)..values = storage;
 
     if (issuedFrom != null) {
-      query.where((o) => o.code).equalTo(issuedFrom.code);
-      query.values.code = issuedFrom.code;
+      final code = _codeDigest(issuedFrom.code);
+      // `accessToken IS NULL` makes the exchange single-use at the
+      // database: of two concurrent exchanges of one code, only one
+      // updates the row; the other gets null and fails with invalid_grant.
+      query.where((o) => o.code).equalTo(code);
+      query.where((o) => o.accessToken).isNull();
+      query.values.code = code;
 
       final outToken = await query.updateOne();
       if (outToken == null) {
@@ -420,9 +446,15 @@ class ManagedAuthDelegate<T extends ManagedAuthResourceOwner>
     DateTime? newIssueDate,
     DateTime? newExpirationDate,
   ) {
+    // AuthServer passes the access token it read back from getToken. After
+    // a refresh-token lookup that is the stored digest, not the token, so
+    // match either form.
     final query = Query<ManagedAuthToken>(context)
-      ..where((o) => o.accessToken).equalTo(oldAccessToken)
-      ..values.accessToken = newAccessToken
+      ..where((o) => o.accessToken).oneOf([
+        if (oldAccessToken != null) hashTokenForStorage(oldAccessToken),
+        ?oldAccessToken,
+      ])
+      ..values.accessToken = _digestOrNull(newAccessToken)
       ..values.issueDate = newIssueDate
       ..values.expirationDate = newExpirationDate;
 
@@ -431,7 +463,8 @@ class ManagedAuthDelegate<T extends ManagedAuthResourceOwner>
 
   @override
   Future addCode(AuthServer server, AuthCode code) async {
-    final storage = ManagedAuthToken.fromCode(code);
+    final storage = ManagedAuthToken.fromCode(code)
+      ..code = _codeDigest(code.code);
     final query = Query<ManagedAuthToken>(context)..values = storage;
 
     await query.insert();
@@ -442,16 +475,18 @@ class ManagedAuthDelegate<T extends ManagedAuthResourceOwner>
   @override
   Future<AuthCode?> getCode(AuthServer server, String code) async {
     final query = Query<ManagedAuthToken>(context)
-      ..where((o) => o.code).equalTo(code);
+      ..where((o) => o.code).equalTo(hashTokenForStorage(code));
 
-    final storage = await query.fetchOne();
-    return storage?.asAuthCode();
+    final authCode = (await query.fetchOne())?.asAuthCode();
+    // Hand back the presented code; removeCode / addToken digest it again.
+    authCode?.code = code;
+    return authCode;
   }
 
   @override
   Future removeCode(AuthServer server, String? code) {
     final query = Query<ManagedAuthToken>(context)
-      ..where((o) => o.code).equalTo(code);
+      ..where((o) => o.code).equalTo(_codeDigest(code));
 
     return query.delete();
   }
@@ -480,6 +515,14 @@ class ManagedAuthDelegate<T extends ManagedAuthResourceOwner>
 
     return query.delete();
   }
+
+  static String? _digestOrNull(String? token) =>
+      token == null ? null : hashTokenForStorage(token);
+
+  // A null code must not match rows that have no code; "-" is never a
+  // hex digest.
+  static String _codeDigest(String? code) =>
+      code == null ? "-" : hashTokenForStorage(code);
 
   /// Deletes expired tokens for [resourceOwnerIdentifier].
   ///

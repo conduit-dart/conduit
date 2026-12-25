@@ -137,6 +137,19 @@ hash.
 A login for an unknown username runs the same hash check as a wrong
 password, so response time doesn't reveal which usernames exist.
 
+## Tokens at rest
+
+`ManagedAuthDelegate<T>` stores the SHA-256 digest of every access token,
+refresh token and authorization code (`hashTokenForStorage`), never the
+token itself, so a copy of the `_authtoken` table does not hold usable
+bearer tokens. Lookups digest the presented token. Upgrading from a
+release that stored plaintext tokens invalidates existing tokens and codes:
+users sign in again.
+
+An authorization code is exchanged with a conditional update that only
+matches a row that has not been exchanged yet, so of two concurrent
+exchanges of one code only one succeeds.
+
 ## Configuring the Database
 
 `ManagedAuthDelegate<T>` requires database tables for its users, tokens and clients. Use the [database command-line tool](../db/db_tools.md) on your project to generate migration scripts and execute them against a database. This tool will see the declarations for your user type, `ManagedAuthToken` and `ManagedAuthClient` and create the appropriate tables.
