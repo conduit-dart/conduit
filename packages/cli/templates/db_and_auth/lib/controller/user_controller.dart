@@ -32,7 +32,7 @@ class UserController extends ResourceController {
   @Operation.put("id")
   Future<Response> updateUser(
     @Bind.path("id") int id,
-    @Bind.body() User user,
+    @Bind.body(reject: ["id", "hashedPassword", "salt"]) User user,
   ) async {
     if (request?.authorization?.ownerID != id) {
       return Response.unauthorized();

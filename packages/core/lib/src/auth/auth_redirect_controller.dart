@@ -73,6 +73,23 @@ class AuthRedirectController(
     body: "<h1>Error</h1><p>unsupported_response_type</p>",
   )..contentType = ContentType.html;
 
+  static Response get _invalidClientResponse =>
+      Response.badRequest(body: "<h1>Error</h1><p>invalid_client</p>")
+        ..contentType = ContentType.html;
+
+  /// Headers added to the login page returned by [getAuthorizationPage].
+  ///
+  /// The page collects a password, so it must not be framed by another
+  /// origin (clickjacking) or stored by caches.
+  static const Map<String, String> loginPageHeaders = {
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Cache-Control": "no-store",
+    "Pragma": "no-cache",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+  };
+
   /// A randomly generated value the client can use to verify the origin of the redirect.
   ///
   /// Clients must include this query parameter and verify that any redirects from this
@@ -116,6 +133,15 @@ class AuthRedirectController(
       return _unsupportedResponseTypeResponse;
     }
 
+    // Don't render a credential form for a client that can't complete the
+    // flow; the page would only echo request parameters back.
+    final client = clientID == null
+        ? null
+        : await authServer.getClient(clientID!);
+    if (client == null || client.redirectURI == null) {
+      return _invalidClientResponse;
+    }
+
     final renderedPage = await delegate!.render(
       this,
       request!.raw.uri,
@@ -128,7 +154,8 @@ class AuthRedirectController(
       return Response.notFound();
     }
 
-    return Response.ok(renderedPage)..contentType = ContentType.html;
+    return Response.ok(renderedPage, headers: loginPageHeaders)
+      ..contentType = ContentType.html;
   }
 
   /// Creates a one-time use authorization code or an access token.

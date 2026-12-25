@@ -36,4 +36,12 @@ Future main() async {
     );
     expect(response, hasStatus(401));
   });
+
+  test("Owner cannot overwrite id, password hash or salt", () async {
+    final response = await agents![0]!.put(
+      "/users/1",
+      body: {"id": 99, "hashedPassword": "x", "salt": "y"},
+    );
+    expect(response, hasStatus(400));
+  });
 }
