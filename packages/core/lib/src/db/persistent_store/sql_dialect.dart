@@ -170,6 +170,14 @@ abstract class SqlDialect {
   /// match literally. Default escapes `\\`, `%`, and `_` with a leading
   /// backslash, which is the Postgres / SQLite / MySQL convention when
   /// the default ESCAPE character is in effect.
+  /// Appended after a LIKE pattern, e.g. ` ESCAPE '\\'`.
+  ///
+  /// [escapeLikePattern] escapes with a backslash. Postgres and MySQL
+  /// treat backslash as the LIKE escape character by default, so the
+  /// default is empty. SQLite has no default escape character and must
+  /// name one, or the escapes are matched literally.
+  String get likeEscapeClause => '';
+
   String escapeLikePattern(String input) {
     return input.replaceAllMapped(RegExp(r'(\\|%|_)'), (m) => '\\${m[0]}');
   }

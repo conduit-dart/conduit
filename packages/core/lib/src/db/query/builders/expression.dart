@@ -204,7 +204,8 @@ class ColumnExpressionBuilder extends ColumnBuilder {
 
     return QueryPredicate.withExpression(
       ast,
-      "$n $operation ${_dialect.parameterPlaceholder(variableName)}",
+      "$n $operation ${_dialect.parameterPlaceholder(variableName)}"
+      "${_dialect.likeEscapeClause}",
       {variableName: typed},
     );
   }
