@@ -207,7 +207,7 @@ void main() {
       expect(json.decode(res.body), {
         "clientID": "com.stablekernel.app1",
         "resourceOwnerIdentifier": null,
-        "credentials": "com.stablekernel.app1:kilimanjaro",
+        "credentials": "com.stablekernel.app1:<redacted>",
       });
     });
 
@@ -226,7 +226,7 @@ void main() {
       expect(json.decode(res.body), {
         "clientID": "com.stablekernel.public",
         "resourceOwnerIdentifier": null,
-        "credentials": "com.stablekernel.public:",
+        "credentials": "com.stablekernel.public:<redacted>",
       });
 
       res = await http.get(

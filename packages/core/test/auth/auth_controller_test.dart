@@ -290,6 +290,40 @@ void main() {
     });
   });
 
+  group("Credentials in the URL", () {
+    for (final param in AuthController.credentialQueryParameters) {
+      test("$param in the query string is refused", () async {
+        final client = Agent.onPort(port)
+          ..headers["authorization"] =
+              "Basic ${base64.encode("com.stablekernel.app1:kilimanjaro".codeUnits)}";
+        final req = client.request("/auth/token?$param=x")
+          ..contentType = ContentType("application", "x-www-form-urlencoded")
+          ..body = {
+            "grant_type": "password",
+            "username": user1["username"]!,
+            "password": user1["password"]!,
+          };
+        final resp = await req.post();
+        expect(resp, hasResponse(400, body: {"error": "invalid_request"}));
+      });
+    }
+
+    test("Password grant entirely in the query string is refused", () async {
+      final client = Agent.onPort(port)
+        ..headers["authorization"] =
+            "Basic ${base64.encode("com.stablekernel.app1:kilimanjaro".codeUnits)}";
+      final q = Uri(
+        queryParameters: {
+          "grant_type": "password",
+          "username": user1["username"],
+          "password": user1["password"],
+        },
+      ).query;
+      final resp = await client.request("/auth/token?$q").post();
+      expect(resp, hasResponse(400, body: {"error": "invalid_request"}));
+    });
+  });
+
   group("password Failure Cases", () {
     test("password is incorrect yields 400", () async {
       final resToken = await grant(
