@@ -90,7 +90,8 @@ void main() {
 
       final salt = results.first.salt!;
       final secret = results.first.hashedSecret;
-      expect(generatePasswordHash("abc", salt), secret);
+      expect(secret, startsWith(r"$pbkdf2-sha256$i=100000$"));
+      expect(verifyPasswordHash("abc", salt, secret), isTrue);
     });
 
     test("Can create confidential client with redirect uri", () async {
@@ -113,7 +114,8 @@ void main() {
 
       final salt = results.first.salt!;
       final secret = results.first.hashedSecret;
-      expect(generatePasswordHash("abc", salt), secret);
+      expect(secret, startsWith(r"$pbkdf2-sha256$i=100000$"));
+      expect(verifyPasswordHash("abc", salt, secret), isTrue);
     });
 
     test("Can create public client with redirect uri", () async {

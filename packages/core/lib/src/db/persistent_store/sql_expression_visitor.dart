@@ -110,7 +110,7 @@ class NamedSqlExpressionVisitor extends SqlExpressionVisitor<String> {
     if (node.negated) {
       op = 'NOT $op';
     }
-    return '$target $op $pattern';
+    return '$target $op $pattern${dialect.likeEscapeClause}';
   }
 
   @override
@@ -207,7 +207,7 @@ class PositionalSqlExpressionVisitor(final SqlDialect dialect)
     if (node.negated) {
       op = 'NOT $op';
     }
-    return '$target $op $pattern';
+    return '$target $op $pattern${dialect.likeEscapeClause}';
   }
 
   @override

@@ -22,8 +22,9 @@ class AuthorizationBearerParser extends AuthorizationParser<String?> {
       );
     }
 
-    final matcher = RegExp("Bearer (.+)");
-    final match = matcher.firstMatch(authorizationHeader);
+    // Anchored: the header must start with the scheme. The scheme name is
+    // case-insensitive (RFC 7235 §2.1).
+    final match = _bearer.firstMatch(authorizationHeader);
     if (match == null) {
       throw AuthorizationParserException(
         AuthorizationParserExceptionReason.malformed,
@@ -43,8 +44,10 @@ class AuthBasicCredentials {
   /// The password of a Basic Authorization header.
   late final String password;
 
+  /// The username; the password is never included, so credentials don't
+  /// end up in logs through string interpolation.
   @override
-  String toString() => "$username:$password";
+  String toString() => "$username:<redacted>";
 }
 
 /// Parses a Basic Authorization header.
@@ -64,8 +67,7 @@ class const AuthorizationBasicParser()
       );
     }
 
-    final matcher = RegExp("Basic (.+)");
-    final match = matcher.firstMatch(authorizationHeader);
+    final match = _basic.firstMatch(authorizationHeader);
     if (match == null) {
       throw AuthorizationParserException(
         AuthorizationParserExceptionReason.malformed,
@@ -75,9 +77,14 @@ class const AuthorizationBasicParser()
     final base64String = match[1]!;
     String decodedCredentials;
     try {
-      decodedCredentials = String.fromCharCodes(
-        const Base64Decoder().convert(base64String),
-      );
+      final bytes = const Base64Decoder().convert(base64String);
+      // RFC 7617 §2.1: UTF-8 is the only charset a server may advertise.
+      // Fall back to Latin-1 for clients that send raw 8-bit bytes.
+      try {
+        decodedCredentials = utf8.decode(bytes);
+      } on FormatException {
+        decodedCredentials = latin1.decode(bytes);
+      }
     } catch (e) {
       throw AuthorizationParserException(
         AuthorizationParserExceptionReason.malformed,
@@ -109,3 +116,6 @@ class AuthorizationParserException implements Exception {
 
   AuthorizationParserExceptionReason reason;
 }
+
+final RegExp _bearer = RegExp(r"^Bearer +(\S.*?)\s*$", caseSensitive: false);
+final RegExp _basic = RegExp(r"^Basic +(\S+)\s*$", caseSensitive: false);

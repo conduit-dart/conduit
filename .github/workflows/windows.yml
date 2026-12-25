@@ -23,6 +23,9 @@ defaults:
     # to bash and keep the three platform workflows in lockstep.
     shell: bash
 
+permissions:
+  contents: read
+
 jobs:
   smoke:
     runs-on: windows-latest
@@ -30,8 +33,10 @@ jobs:
       matrix:
         sdk: [stable, beta, main]
     steps:
-    - uses: actions/checkout@v4
-    - uses: dart-lang/setup-dart@v1
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        persist-credentials: false
+    - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
       with:
         sdk: ${{ matrix.sdk }}
     - name: Setup Conduit
@@ -104,14 +109,16 @@ jobs:
     # linux.yml uses), so set up Postgres natively via the same action
     # macos.yml relies on — it supports Linux/macOS/Windows.
     - name: Setup PostgreSQL for Linux/macOS/Windows
-      uses: ikalnytskyi/action-setup-postgres@v8
+      uses: ikalnytskyi/action-setup-postgres@c4dda34aae1c821e3a771b68b73b13af3198a7ee # v8
       with:
         username: conduit_test_user
         password: conduit!
         database: conduit_test_db
         port: 15432
-    - uses: actions/checkout@v4
-    - uses: dart-lang/setup-dart@v1
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        persist-credentials: false
+    - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
       with:
         sdk: ${{ matrix.sdk }}
     - name: Get Dependencies

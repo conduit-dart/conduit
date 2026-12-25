@@ -219,6 +219,36 @@ void main() {
       expect(res, hasAuthResponse(200, bearerTokenMatcher));
     });
 
+    test("Matching redirect_uri is accepted", () async {
+      final code = await authenticationServer.authenticateForCode(
+        user1["username"],
+        user1["password"],
+        "com.stablekernel.redirect",
+      );
+      final res = await exchange(
+        "com.stablekernel.redirect",
+        "mckinley",
+        code.code,
+        redirectURI: "http://stablekernel.com/auth/redirect",
+      );
+      expect(res, hasAuthResponse(200, bearerTokenMatcher));
+    });
+
+    test("Different redirect_uri is refused", () async {
+      final code = await authenticationServer.authenticateForCode(
+        user1["username"],
+        user1["password"],
+        "com.stablekernel.redirect",
+      );
+      final res = await exchange(
+        "com.stablekernel.redirect",
+        "mckinley",
+        code.code,
+        redirectURI: "https://evil.example/callback",
+      );
+      expect(res, hasResponse(400, body: {"error": "invalid_grant"}));
+    });
+
     test("If code is scoped, token has same scope", () async {
       final code = await authenticationServer.authenticateForCode(
         user1["username"],
@@ -286,6 +316,40 @@ void main() {
         )
         ..contentType = ContentType("application", "x-www-form-urlencoded");
       resp = await req.post();
+      expect(resp, hasResponse(400, body: {"error": "invalid_request"}));
+    });
+  });
+
+  group("Credentials in the URL", () {
+    for (final param in AuthController.credentialQueryParameters) {
+      test("$param in the query string is refused", () async {
+        final client = Agent.onPort(port)
+          ..headers["authorization"] =
+              "Basic ${base64.encode("com.stablekernel.app1:kilimanjaro".codeUnits)}";
+        final req = client.request("/auth/token?$param=x")
+          ..contentType = ContentType("application", "x-www-form-urlencoded")
+          ..body = {
+            "grant_type": "password",
+            "username": user1["username"]!,
+            "password": user1["password"]!,
+          };
+        final resp = await req.post();
+        expect(resp, hasResponse(400, body: {"error": "invalid_request"}));
+      });
+    }
+
+    test("Password grant entirely in the query string is refused", () async {
+      final client = Agent.onPort(port)
+        ..headers["authorization"] =
+            "Basic ${base64.encode("com.stablekernel.app1:kilimanjaro".codeUnits)}";
+      final q = Uri(
+        queryParameters: {
+          "grant_type": "password",
+          "username": user1["username"],
+          "password": user1["password"],
+        },
+      ).query;
+      final resp = await client.request("/auth/token?$q").post();
       expect(resp, hasResponse(400, body: {"error": "invalid_request"}));
     });
   });
@@ -946,8 +1010,9 @@ Future<TestResponse?> refresh(
 Future<TestResponse?> exchange(
   String clientID,
   String clientSecret,
-  String? code,
-) {
+  String? code, {
+  String? redirectURI,
+}) {
   final client = Agent.onPort(port)
     ..setBasicAuthorization(clientID, clientSecret);
 
@@ -955,6 +1020,9 @@ Future<TestResponse?> exchange(
 
   if (code != null) {
     m["code"] = Uri.encodeQueryComponent(code);
+  }
+  if (redirectURI != null) {
+    m["redirect_uri"] = redirectURI;
   }
 
   final req = client.request("/auth/token")

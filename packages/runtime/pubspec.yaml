@@ -1,5 +1,5 @@
 name: conduit_runtime
-version: 7.0.0
+version: 8.0.0
 description: Provides behaviors and base types for packages that can use mirrors and be AOT compiled.
 home: https://www.theconduit.dev
 repository: https://github.com/conduit-dart/conduit
@@ -12,7 +12,7 @@ resolution: workspace
 dependencies:
   analyzer: ^13.0.0
   args: ^2.4.2
-  conduit_isolate_exec: ^7.0.0
+  conduit_isolate_exec: ^8.0.0
   io: ^1.0.4
   package_config: ^2.1.0
   path: ^1.9.0

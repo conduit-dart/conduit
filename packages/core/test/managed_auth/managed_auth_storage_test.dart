@@ -200,6 +200,163 @@ void main() {
     });
   });
 
+  group("Password hash upgrade", () {
+    late AuthServer auth;
+    late User createdUser;
+    setUp(() async {
+      auth = AuthServer(storage, hashRounds: 2000);
+      // createUsers stores legacy bare-base64 hashes (1000 rounds).
+      createdUser = (await createUsers(context, 1)).first;
+    });
+
+    Future<String?> storedHash() async {
+      final q = Query<User>(context)
+        ..where((u) => u.id).equalTo(createdUser.id)
+        ..returningProperties((u) => [u.id, u.hashedPassword]);
+      return (await q.fetchOne())!.hashedPassword;
+    }
+
+    test("Legacy hash is replaced after a successful login", () async {
+      expect(await storedHash(), isNot(startsWith(passwordHashPrefix)));
+
+      await auth.authenticate(
+        createdUser.username,
+        User.defaultPassword,
+        "com.stablekernel.app1",
+        "kilimanjaro",
+      );
+
+      final upgraded = await storedHash();
+      expect(upgraded, startsWith(r"$pbkdf2-sha256$i=2000$"));
+
+      // The upgraded hash still authenticates.
+      final token = await auth.authenticate(
+        createdUser.username,
+        User.defaultPassword,
+        "com.stablekernel.app1",
+        "kilimanjaro",
+      );
+      expect(token.accessToken, isString);
+      expect(await storedHash(), upgraded);
+    });
+
+    test("Failed login does not touch the stored hash", () async {
+      final before = await storedHash();
+      await expectLater(
+        auth.authenticate(
+          createdUser.username,
+          "wrong",
+          "com.stablekernel.app1",
+          "kilimanjaro",
+        ),
+        throwsA(isA<AuthServerException>()),
+      );
+      expect(await storedHash(), before);
+    });
+
+    test("Unknown user fails like a wrong password", () async {
+      await expectLater(
+        auth.authenticate(
+          "nobody@stablekernel.com",
+          "x",
+          "com.stablekernel.app1",
+          "kilimanjaro",
+        ),
+        throwsA(
+          isA<AuthServerException>().having(
+            (e) => e.reason,
+            "reason",
+            AuthRequestError.invalidGrant,
+          ),
+        ),
+      );
+    });
+  });
+
+  group("Tokens at rest", () {
+    late AuthServer auth;
+    late User createdUser;
+    setUp(() async {
+      auth = AuthServer(storage);
+      createdUser = (await createUsers(context, 1)).first;
+    });
+
+    test("Access and refresh tokens are stored as digests", () async {
+      final token = await auth.authenticate(
+        createdUser.username,
+        User.defaultPassword,
+        "com.stablekernel.app1",
+        "kilimanjaro",
+      );
+      final rows = await Query<ManagedAuthToken>(context).fetch();
+      expect(rows, hasLength(1));
+      expect(rows.first.accessToken, hashTokenForStorage(token.accessToken!));
+      expect(rows.first.refreshToken, hashTokenForStorage(token.refreshToken!));
+      expect(rows.first.accessToken, isNot(token.accessToken));
+
+      // The token still verifies; the stored digest does not.
+      expect((await auth.verify(token.accessToken)).ownerID, createdUser.id);
+      await expectLater(
+        auth.verify(rows.first.accessToken),
+        throwsA(isA<AuthServerException>()),
+      );
+    });
+
+    test("Refresh returns the usable refresh token, repeatedly", () async {
+      final first = await auth.authenticate(
+        createdUser.username,
+        User.defaultPassword,
+        "com.stablekernel.app1",
+        "kilimanjaro",
+      );
+      final second = await auth.refresh(
+        first.refreshToken,
+        "com.stablekernel.app1",
+        "kilimanjaro",
+      );
+      expect(second.refreshToken, first.refreshToken);
+      expect(second.accessToken, isNot(first.accessToken));
+      expect((await auth.verify(second.accessToken)).ownerID, createdUser.id);
+      await expectLater(
+        auth.verify(first.accessToken),
+        throwsA(isA<AuthServerException>()),
+      );
+
+      final third = await auth.refresh(
+        second.refreshToken,
+        "com.stablekernel.app1",
+        "kilimanjaro",
+      );
+      expect((await auth.verify(third.accessToken)).ownerID, createdUser.id);
+    });
+
+    test(
+      "Authorization codes are stored as digests and exchange once",
+      () async {
+        final code = await auth.authenticateForCode(
+          createdUser.username,
+          User.defaultPassword,
+          "com.stablekernel.redirect",
+        );
+        final row = await Query<ManagedAuthToken>(context).fetchOne();
+        expect(row!.code, hashTokenForStorage(code.code!));
+
+        final results = await Future.wait([
+          for (var i = 0; i < 5; i++)
+            auth
+                .exchange(code.code, "com.stablekernel.redirect", "mckinley")
+                .then<Object>((t) => t, onError: (Object e) => e),
+        ]);
+        final tokens = results.whereType<AuthToken>().toList();
+        expect(tokens, hasLength(1));
+        expect(
+          results.whereType<AuthServerException>(),
+          hasLength(results.length - 1),
+        );
+      },
+    );
+  });
+
   group("Token behavior via authenticate", () {
     late AuthServer auth;
     late User createdUser;
@@ -891,7 +1048,7 @@ void main() {
       } on AuthServerException {}
 
       final q = Query<ManagedAuthToken>(context)
-        ..where((o) => o.code).equalTo(code.code);
+        ..where((o) => o.code).equalTo(hashTokenForStorage(code.code!));
       expect(await q.fetch(), isEmpty);
     });
 
@@ -1282,11 +1439,13 @@ void main() {
         );
 
         final codeQuery = Query<ManagedAuthToken>(context)
-          ..where((o) => o.code).equalTo(exchangedCode.code);
+          ..where((o) => o.code)
+              .equalTo(hashTokenForStorage(exchangedCode.code!));
         expect(await codeQuery.fetch(), hasLength(1));
 
         final tokenQuery = Query<ManagedAuthToken>(context)
-          ..where((o) => o.accessToken).equalTo(exchangedToken.accessToken);
+          ..where((o) => o.accessToken)
+              .equalTo(hashTokenForStorage(exchangedToken.accessToken!));
         await tokenQuery.delete();
 
         expect(await codeQuery.fetch(), isEmpty);
@@ -1340,13 +1499,16 @@ void main() {
       var codesInDB = (await codeQuery.fetch()).map((ac) => ac.code).toList();
 
       // These codes are in chronological order
-      expect(codesInDB.contains(otherUserCode.code), true);
+      expect(
+        codesInDB.contains(hashTokenForStorage(otherUserCode.code!)),
+        true,
+      );
 
       expect(codesInDB.contains(manualCode.code), false);
-      expect(codesInDB.contains(codes.first.code), false);
-      expect(codesInDB.contains(codes[1].code), true);
-      expect(codesInDB.contains(codes.last.code), true);
-      expect(codesInDB.contains(newCode.code), true);
+      expect(codesInDB.contains(hashTokenForStorage(codes.first.code!)), false);
+      expect(codesInDB.contains(hashTokenForStorage(codes[1].code!)), true);
+      expect(codesInDB.contains(hashTokenForStorage(codes.last.code!)), true);
+      expect(codesInDB.contains(hashTokenForStorage(newCode.code!)), true);
 
       // Make a new code, but with a different client, should still kill off the oldest expiring code.
       final lastCode = await auth.authenticateForCode(
@@ -1357,12 +1519,15 @@ void main() {
       codesInDB = (await codeQuery.fetch()).map((ac) => ac.code).toList();
 
       // These codes are in chronological order
-      expect(codesInDB.contains(otherUserCode.code), true);
+      expect(
+        codesInDB.contains(hashTokenForStorage(otherUserCode.code!)),
+        true,
+      );
 
-      expect(codesInDB.contains(codes[1].code), false);
-      expect(codesInDB.contains(codes.last.code), true);
-      expect(codesInDB.contains(newCode.code), true);
-      expect(codesInDB.contains(lastCode.code), true);
+      expect(codesInDB.contains(hashTokenForStorage(codes[1].code!)), false);
+      expect(codesInDB.contains(hashTokenForStorage(codes.last.code!)), true);
+      expect(codesInDB.contains(hashTokenForStorage(newCode.code!)), true);
+      expect(codesInDB.contains(hashTokenForStorage(lastCode.code!)), true);
     });
   });
 
@@ -1430,13 +1595,28 @@ void main() {
           .toList();
 
       // These token are in chronological order
-      expect(tokensInDB.contains(otherUserToken.accessToken), true);
+      expect(
+        tokensInDB.contains(hashTokenForStorage(otherUserToken.accessToken!)),
+        true,
+      );
 
       expect(tokensInDB.contains(manualToken.accessToken), false);
-      expect(tokensInDB.contains(tokens.first.accessToken), false);
-      expect(tokensInDB.contains(tokens[1].accessToken), true);
-      expect(tokensInDB.contains(tokens.last.accessToken), true);
-      expect(tokensInDB.contains(newToken.accessToken), true);
+      expect(
+        tokensInDB.contains(hashTokenForStorage(tokens.first.accessToken!)),
+        false,
+      );
+      expect(
+        tokensInDB.contains(hashTokenForStorage(tokens[1].accessToken!)),
+        true,
+      );
+      expect(
+        tokensInDB.contains(hashTokenForStorage(tokens.last.accessToken!)),
+        true,
+      );
+      expect(
+        tokensInDB.contains(hashTokenForStorage(newToken.accessToken!)),
+        true,
+      );
 
       // Make a new token, but with a different client, should still kill off the oldest token code.
       final lastToken = await auth.authenticate(
@@ -1450,12 +1630,27 @@ void main() {
           .toList();
 
       // These token are in chronological order
-      expect(tokensInDB.contains(otherUserToken.accessToken), true);
+      expect(
+        tokensInDB.contains(hashTokenForStorage(otherUserToken.accessToken!)),
+        true,
+      );
 
-      expect(tokensInDB.contains(tokens[1].accessToken), false);
-      expect(tokensInDB.contains(tokens.last.accessToken), true);
-      expect(tokensInDB.contains(newToken.accessToken), true);
-      expect(tokensInDB.contains(lastToken.accessToken), true);
+      expect(
+        tokensInDB.contains(hashTokenForStorage(tokens[1].accessToken!)),
+        false,
+      );
+      expect(
+        tokensInDB.contains(hashTokenForStorage(tokens.last.accessToken!)),
+        true,
+      );
+      expect(
+        tokensInDB.contains(hashTokenForStorage(newToken.accessToken!)),
+        true,
+      );
+      expect(
+        tokensInDB.contains(hashTokenForStorage(lastToken.accessToken!)),
+        true,
+      );
     });
 
     test("Ensure users aren't authenticated by other users", () async {

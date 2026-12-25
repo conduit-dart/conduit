@@ -17,8 +17,8 @@
 /// - No connection pooling; multi-statement workloads serialize
 ///   through the single underlying socket. Pool work is queued for a
 ///   later phase.
-/// - No clustering / routing (`neo4j://` scheme); v0 is `bolt://`
-///   only.
+/// - No clustering / routing (`neo4j://` scheme); `bolt://`,
+///   `bolt+s://` (TLS) and `bolt+ssc://` (TLS, self-signed) only.
 /// - No migration system (`Schema*` is not part of `conduit_graph`,
 ///   so there is nothing to lower here).
 /// - No causal consistency beyond "same connection" — bookmarks are
@@ -26,6 +26,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show SecurityContext;
 
 import 'package:conduit_graph/conduit_graph.dart';
 
@@ -36,8 +37,16 @@ import 'cypher_emitter.dart';
 class Neo4jPersistentStore implements GraphPersistentStore {
   /// Construct a new store.
   ///
-  /// [uri] is a Bolt URI (`bolt://host:port`); the path is interpreted
-  /// as the target database name when non-empty (overriding [database]).
+  /// [uri] is a Bolt URI; the path is interpreted as the target database
+  /// name when non-empty (overriding [database]). The scheme picks the
+  /// transport:
+  ///
+  /// * `bolt+s://` — TLS, server certificate verified against
+  ///   [securityContext] (or the system trust store).
+  /// * `bolt+ssc://` — TLS, any certificate accepted (self-signed). This
+  ///   encrypts traffic but does not authenticate the server.
+  /// * `bolt://` — plaintext. Credentials cross the network unencrypted;
+  ///   use it only on loopback or a private network you trust.
   /// Username/password are optional — pass `null` for an unauthenticated
   /// connection (Neo4j Aura always requires auth; the dev sandbox
   /// disables it on `dbms.security.auth_enabled=false`).
@@ -48,18 +57,27 @@ class Neo4jPersistentStore implements GraphPersistentStore {
     this.database = 'neo4j',
     this.userAgent = 'conduit_graph_neo4j/0.1',
     this.connectTimeout = const Duration(seconds: 30),
+    this.securityContext,
     GraphDataModel? dataModel,
     // ignore: prefer_initializing_formals
   }) : _dataModel = dataModel {
-    if (uri.scheme != 'bolt') {
+    if (!_supportedSchemes.contains(uri.scheme)) {
       throw ArgumentError.value(
         uri,
         'uri',
-        "Neo4jPersistentStore only supports the 'bolt://' scheme in v0; "
-            "got '${uri.scheme}'",
+        "Neo4jPersistentStore supports the 'bolt://', 'bolt+s://' and "
+            "'bolt+ssc://' schemes; got '${uri.scheme}'",
       );
     }
   }
+
+  static const Set<String> _supportedSchemes = {'bolt', 'bolt+s', 'bolt+ssc'};
+
+  /// Whether the connection uses TLS (`bolt+s` or `bolt+ssc`).
+  bool get isSecure => uri.scheme != 'bolt';
+
+  /// Trust store for `bolt+s://`; null uses the system default.
+  final SecurityContext? securityContext;
 
   /// Bolt URI (e.g. `bolt://localhost:7687`).
   final Uri uri;
@@ -136,6 +154,9 @@ class Neo4jPersistentStore implements GraphPersistentStore {
         host,
         port,
         timeout: connectTimeout,
+        secure: isSecure,
+        allowBadCertificates: uri.scheme == 'bolt+ssc',
+        securityContext: securityContext,
       );
       try {
         await conn.hello(

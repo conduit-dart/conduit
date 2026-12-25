@@ -8,7 +8,10 @@ class RegisterController extends ResourceController {
   final AuthServer authServer;
 
   @Operation.post()
-  Future<Response> createUser(@Bind.body() User user) async {
+  Future<Response> createUser(
+    // The server sets the key and the password hash; clients may not.
+    @Bind.body(reject: ["id", "hashedPassword", "salt"]) User user,
+  ) async {
     // Check for required parameters before we spend time hashing
     if (user.username == null || user.password == null) {
       return Response.badRequest(

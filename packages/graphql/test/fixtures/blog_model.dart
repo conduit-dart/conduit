@@ -12,9 +12,9 @@
 ///   exclude;
 /// * a transient `Serialize.output`-only field that the schema must
 ///   include (as nullable);
-/// * an `omitByDefault` column to confirm we still surface it in the
-///   schema (presence-in-default-result-set is an ORM-side concern,
-///   not a GraphQL-visibility concern).
+/// * an `omitByDefault` column, which the schema leaves out by default
+///   (the same flag marks secrets such as password hashes; see
+///   `SchemaBuilder.includeAttribute`).
 
 library;
 

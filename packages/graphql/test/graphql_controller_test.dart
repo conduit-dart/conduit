@@ -13,9 +13,16 @@ import 'fixtures/hello_schema.dart';
 /// `Application` overhead — for fast unit tests of the controller's
 /// HTTP envelope behavior. The end-to-end isolate path lives in
 /// `graphql_e2e_test.dart`.
-Future<HttpServer> _startServer(GraphQLSchema schema) async {
+Future<HttpServer> _startServer(
+  GraphQLSchema schema, {
+  bool exposeErrorDetails = false,
+}) async {
   final router = Router();
-  router.route('/graphql').link(() => GraphQLController(schema));
+  router
+      .route('/graphql')
+      .link(
+        () => GraphQLController(schema, exposeErrorDetails: exposeErrorDetails),
+      );
   router.didAddToChannel();
 
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -247,4 +254,68 @@ query B { echo(message: "from-B") }
       });
     },
   );
+
+  group('Resource limits and error disclosure', () {
+    test('Resolver exception text is not returned by default', () async {
+      final res = await _post(server, {'query': '{ boom }'});
+      expect(res.statusCode, 200);
+      final errors = (json.decode(res.body) as Map)['errors'] as List;
+      expect((errors.first as Map)['message'], 'Internal server error');
+      expect(res.body, isNot(contains('StateError')));
+    });
+
+    test('exposeErrorDetails returns resolver exception text', () async {
+      final dev = await _startServer(helloSchema, exposeErrorDetails: true);
+      addTearDown(() => dev.close(force: true));
+      final res = await _post(dev, {'query': '{ boom }'});
+      final errors = (json.decode(res.body) as Map)['errors'] as List;
+      expect((errors.first as Map)['message'], contains('boom'));
+    });
+
+    test('Deeply nested query is rejected before execution', () async {
+      var selection = 'name';
+      for (var i = 0; i < 20; i++) {
+        selection = 'ofType { $selection }';
+      }
+      final res = await _post(server, {
+        'query': '{ __schema { types { fields { type { $selection } } } } }',
+      });
+      expect(res.statusCode, 400);
+      expect(res.body, contains('levels deep'));
+    });
+
+    test('Query within the depth limit still runs', () async {
+      final res = await _post(server, {
+        'query':
+            '{ __schema { types { fields { type { ofType { name } } } } } }',
+      });
+      expect(res.statusCode, 200);
+    });
+
+    test('Alias flood is rejected', () async {
+      final aliases = List.generate(1500, (i) => 'a$i: hello').join(' ');
+      final res = await _post(server, {'query': '{ $aliases }'});
+      expect(res.statusCode, 400);
+      expect(res.body, contains('more than 1000 fields'));
+    });
+
+    test('Exponential fragment expansion is rejected', () async {
+      final buf = StringBuffer('{ ...F0 }\n');
+      for (var i = 0; i < 30; i++) {
+        buf.writeln(
+          'fragment F$i on Query { a: hello ...F${i + 1} b: hello ...F${i + 1} }',
+        );
+      }
+      buf.writeln('fragment F30 on Query { hello }');
+      final res = await _post(server, {'query': buf.toString()});
+      expect(res.statusCode, 400);
+    });
+
+    test('Self-referencing fragment is rejected', () async {
+      final res = await _post(server, {
+        'query': '{ ...F }\nfragment F on Query { hello ...F }',
+      });
+      expect(res.statusCode, 400);
+    });
+  });
 }

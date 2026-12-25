@@ -139,5 +139,9 @@ Your friend's application verifies that `state` matches the `state` they sent in
 grant_type=authorization_code&code=abcd672kk
 ```
 
+If the request also includes `redirect_uri`, it must be the client's registered redirect URI, or the exchange fails with `invalid_grant`.
+
+The implicit flow (`response_type=token`) is disabled by default; pass `allowsImplicit: true` to `AuthRedirectController` to enable it. RFC 9700 (OAuth 2.0 Security Best Current Practice) recommends against it. Prefer the authorization code flow.
+
 An access token will be returned to the server which your friend then stores in their database. Whenever one of their users makes a request that requires accessing your application's data, they will execute requests with that access token.
 

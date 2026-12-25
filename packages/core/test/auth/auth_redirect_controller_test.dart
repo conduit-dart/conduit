@@ -151,6 +151,67 @@ void main() {
     });
   });
 
+  group("GET login page hardening", () {
+    test("Login page cannot be framed or cached", () async {
+      final req = client.request("/auth/redirect")
+        ..query = {
+          "client_id": "com.stablekernel.redirect",
+          "response_type": "code",
+        };
+      final resp = await req.get();
+      expect(resp, hasStatus(200));
+      expect(resp.headers.value("x-frame-options"), "DENY");
+      expect(
+        resp.headers.value("content-security-policy"),
+        "frame-ancestors 'none'",
+      );
+      expect(resp.headers.value("cache-control"), "no-store");
+    });
+
+    test("Unknown client_id does not render a login page", () async {
+      final req = client.request("/auth/redirect")
+        ..query = {
+          "client_id": "<script>alert(1)</script>",
+          "response_type": "code",
+          "state": "\"><script>alert(1)</script>",
+        };
+      final resp = await req.get();
+      expect(resp, hasStatus(400));
+      expect(resp.body.as<String>(), isNot(contains("<script>")));
+    });
+
+    test(
+      "Client without a redirect URI does not render a login page",
+      () async {
+        final req = client.request("/auth/redirect")
+          ..query = {
+            "client_id": "com.stablekernel.app1",
+            "response_type": "code",
+          };
+        final resp = await req.get();
+        expect(resp, hasStatus(400));
+      },
+    );
+
+    test("Missing client_id is a 400, not a server error", () async {
+      final req = client.request("/auth/redirect")
+        ..query = {"response_type": "code"};
+      final resp = await req.get();
+      expect(resp, hasStatus(400));
+    });
+  });
+
+  test("Implicit grant is off by default", () async {
+    final req = client.request("/auth/default")
+      ..query = {
+        "client_id": "com.stablekernel.public.redirect",
+        "response_type": "token",
+      };
+    final resp = await req.get();
+    expect(resp, hasStatus(400));
+    expect(resp.body.as<String>(), contains("unsupported_response_type"));
+  });
+
   group("GET failure cases", () {
     test("No registered rendered returns 405", () async {
       final req = client.request("/nopage")
@@ -904,16 +965,20 @@ class TestChannel extends ApplicationChannel
     final router = Router();
     router
         .route("/auth/code")
+        .link(() => AuthRedirectController(authServer, delegate: this));
+
+    router
+        .route("/auth/redirect")
         .link(
           () => AuthRedirectController(
             authServer,
             delegate: this,
-            allowsImplicit: false,
+            allowsImplicit: true,
           ),
         );
 
     router
-        .route("/auth/redirect")
+        .route("/auth/default")
         .link(() => AuthRedirectController(authServer, delegate: this));
 
     router

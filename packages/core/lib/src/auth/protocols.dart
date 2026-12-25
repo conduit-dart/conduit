@@ -152,4 +152,17 @@ abstract class AuthServerDelegate {
   /// will be valid for [owner]. If [owner] has properties that are application-specific (like a `role`),
   /// [getResourceOwner] must also be overridden to ensure those values are fetched.
   List<AuthScope>? getAllowedScopes(ResourceOwner owner) => AuthScope.any;
+
+  /// Replaces the stored password hash of [owner] with [hashedPassword].
+  ///
+  /// [AuthServer] calls this after a successful login when the stored hash
+  /// was made with weaker parameters than [AuthServer.hashRounds] (see
+  /// [AuthServer.needsRehash]); [hashedPassword] uses the same salt. The
+  /// default does nothing, which keeps the old hash working. Implement it to
+  /// upgrade hashes over time; `ManagedAuthDelegate` does.
+  FutureOr updatePasswordHash(
+    AuthServer server,
+    ResourceOwner owner,
+    String hashedPassword,
+  ) {}
 }

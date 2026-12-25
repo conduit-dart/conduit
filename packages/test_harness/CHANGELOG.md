@@ -1,3 +1,9 @@
+## 8.0.0
+
+> Note: Security release. Breaking changes are listed in [the 8.0 migration guide](https://github.com/conduit-dart/conduit/blob/master/docs/migration/8.0.md).
+
+ - **FIX**(test): `TestHarnessAuthMixin.addClient` hashes the secret with the application's `AuthServer` ([#350](https://github.com/conduit-dart/conduit/pull/350)).
+
 ## 7.0.0
 
 > Note: Breaking constraint change — minimum Dart SDK is now `>=3.12.0`. Major version bump because raising the minimum SDK is breaking per pub semver convention.

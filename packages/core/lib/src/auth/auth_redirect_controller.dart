@@ -57,8 +57,15 @@ class AuthRedirectController(
   /// Renders an HTML login form.
   final AuthRedirectControllerDelegate? delegate,
 
-  /// When true, the controller allows for the Implicit Grant Flow
-  final bool allowsImplicit = true,
+  /// When true, the controller allows the Implicit Grant flow
+  /// (`response_type=token`), which returns an access token in the
+  /// redirect URL fragment.
+  ///
+  /// Defaults to false. The OAuth 2.0 Security Best Current Practice
+  /// (RFC 9700) says not to use it: the token is exposed in browser
+  /// history and to scripts on the redirect page, and it cannot be bound to
+  /// the client. Use the authorization code flow instead.
+  final bool allowsImplicit = false,
 }) extends ResourceController {
   /// Creates a new instance of an [AuthRedirectController].
   ///
@@ -72,6 +79,23 @@ class AuthRedirectController(
   static final Response _unsupportedResponseTypeResponse = Response.badRequest(
     body: "<h1>Error</h1><p>unsupported_response_type</p>",
   )..contentType = ContentType.html;
+
+  static Response get _invalidClientResponse =>
+      Response.badRequest(body: "<h1>Error</h1><p>invalid_client</p>")
+        ..contentType = ContentType.html;
+
+  /// Headers added to the login page returned by [getAuthorizationPage].
+  ///
+  /// The page collects a password, so it must not be framed by another
+  /// origin (clickjacking) or stored by caches.
+  static const Map<String, String> loginPageHeaders = {
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Cache-Control": "no-store",
+    "Pragma": "no-cache",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+  };
 
   /// A randomly generated value the client can use to verify the origin of the redirect.
   ///
@@ -116,6 +140,15 @@ class AuthRedirectController(
       return _unsupportedResponseTypeResponse;
     }
 
+    // Don't render a credential form for a client that can't complete the
+    // flow; the page would only echo request parameters back.
+    final client = clientID == null
+        ? null
+        : await authServer.getClient(clientID!);
+    if (client == null || client.redirectURI == null) {
+      return _invalidClientResponse;
+    }
+
     final renderedPage = await delegate!.render(
       this,
       request!.raw.uri,
@@ -128,7 +161,8 @@ class AuthRedirectController(
       return Response.notFound();
     }
 
-    return Response.ok(renderedPage)..contentType = ContentType.html;
+    return Response.ok(renderedPage, headers: loginPageHeaders)
+      ..contentType = ContentType.html;
   }
 
   /// Creates a one-time use authorization code or an access token.
@@ -151,6 +185,12 @@ class AuthRedirectController(
   }) async {
     if (clientID == null) {
       return Response.badRequest();
+    }
+
+    // The login form posts its fields in the body; a password in the URL
+    // would be logged and kept in browser history.
+    if (AuthController.hasCredentialsInURL(request!)) {
+      return Response.badRequest(body: {"error": "invalid_request"});
     }
 
     final client = await authServer.getClient(clientID!);

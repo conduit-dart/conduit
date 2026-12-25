@@ -8,16 +8,34 @@ import 'postgresql_query.dart';
 import 'postgresql_schema_generator.dart';
 
 extension ToSslMode on String? {
+  /// Parses an SSL mode name. Null means `disable`, the default for a
+  /// local database.
+  ///
+  /// Accepts `disable`, `require` and `verifyFull` (also `verify-full` and
+  /// `verify_full`), case-insensitively. Any other value throws an
+  /// [ArgumentError]: a mistyped mode used to fall back to `disable`,
+  /// silently sending credentials and data unencrypted.
+  ///
+  /// `require` encrypts but does not check the server certificate; use
+  /// `verifyFull` for connections over networks you don't control.
   SslMode toSslMode() {
-    switch (this) {
+    final mode = this;
+    if (mode == null) return SslMode.disable;
+    switch (mode.toLowerCase()) {
       case "disable":
         return SslMode.disable;
       case "require":
         return SslMode.require;
-      case "verifyFull":
+      case "verifyfull":
+      case "verify-full":
+      case "verify_full":
         return SslMode.verifyFull;
     }
-    return SslMode.disable;
+    throw ArgumentError.value(
+      mode,
+      "sslMode",
+      "must be one of disable, require, verifyFull",
+    );
   }
 }
 

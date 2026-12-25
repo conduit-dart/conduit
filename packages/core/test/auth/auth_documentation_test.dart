@@ -30,7 +30,7 @@ void main() {
       expect(operations, {"post": isNotNull});
     });
 
-    test("POST has body parameteters for username, password, refresh_token, scope, code, grant_type", () {
+    test("POST has body parameteters for username, password, refresh_token, scope, code, grant_type, redirect_uri", () {
       final op = operations!["post"]!;
       expect(op.parameters!.length, 0);
       expect(op.requestBody!.isRequired, true);
@@ -40,7 +40,8 @@ void main() {
       expect(content, isNotNull);
 
       expect(content.schema!.type, APIType.object);
-      expect(content.schema!.properties!.length, 6);
+      expect(content.schema!.properties!.length, 7);
+      expect(content.schema!.properties!["redirect_uri"]!.type, APIType.string);
       expect(
         content.schema!.properties!["refresh_token"]!.type,
         APIType.string,

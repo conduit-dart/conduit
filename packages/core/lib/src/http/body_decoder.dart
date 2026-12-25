@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' hide BytesBuilder;
+import 'dart:typed_data';
 
 import 'package:conduit_core/src/http/http.dart';
 import 'package:conduit_runtime/runtime.dart';
@@ -153,6 +154,10 @@ abstract class BodyDecoder(Stream<List<int>> bodyByteStream) {
   }
 
   Future<List<int>> _readBytes(Stream<List<int>> stream) async {
-    return (await stream.toList()).expand((e) => e).toList();
+    // A BytesBuilder keeps the body as bytes; expanding into a List<int>
+    // stored every byte as a full integer, about 8x the body size.
+    final builder = BytesBuilder(copy: false);
+    await stream.forEach(builder.add);
+    return builder.takeBytes();
   }
 }

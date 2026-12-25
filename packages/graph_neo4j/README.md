@@ -6,7 +6,7 @@ This package implements `GraphPersistentStore` against a self-contained Bolt v4.
 
 ## What this ships
 
-- **`Neo4jPersistentStore`** — a drop-in `GraphPersistentStore`. Constructor takes a `bolt://host:port` URI plus optional basic-auth credentials and target database.
+- **`Neo4jPersistentStore`** — a drop-in `GraphPersistentStore`. Constructor takes a `bolt+s://`, `bolt+ssc://` or `bolt://` URI plus optional basic-auth credentials and target database.
 - **Cypher emitter** — lowers the dialect-agnostic `GraphPattern` / `GraphQuery` AST shipped by `conduit_graph` into a Cypher string + a parameter map. Filter values are always bound through `$pN` parameters, never interpolated.
 - **Bolt v4.x client** — `BoltConnection` / `BoltTransaction` / `BoltResult`, plus `PackStreamEncoder` / `PackStreamDecoder`. Public surface for users who need raw access; most callers will go through `Neo4jPersistentStore`.
 
@@ -78,7 +78,7 @@ You only need to do this for node types you intend to *read*. `cypher()` returns
 ## Known limitations (v0)
 
 - **Single connection, no pool.** Every store instance owns one TCP socket; concurrent calls serialize through it. Pool work is queued for a later phase.
-- **`bolt://` only.** No clustering / routing (`neo4j://`), no `bolt+s://` TLS. If you need encryption today, terminate it at a sidecar (e.g. an SSH tunnel).
+- **Single-server Bolt only.** No clustering / routing (`neo4j://`, `neo4j+s://`). Use `bolt+s://` for TLS with certificate verification (pass `securityContext:` for a private CA) or `bolt+ssc://` for a self-signed server (encrypted, but the server is not authenticated). `bolt://` is plaintext: basic-auth credentials and data cross the network unencrypted, so keep it to loopback or a private network.
 - **No causal consistency.** Bookmarks are not implemented; consistency is "same connection" only.
 - **No migration system.** `conduit_graph` does not ship a `Schema*` analogue, so there is nothing to lower here. Use raw Cypher scripts.
 - **No streaming pipelines.** Each statement is a strict `RUN` + `PULL` round-trip; multiple concurrent in-flight RUNs are not supported.

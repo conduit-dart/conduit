@@ -58,7 +58,9 @@ dependency swaps:
    app still carries it. The structural fix is finishing the
    `build_runner`-based AOT path so runtime discovery never needs the
    analyzer at serve time — big binary-size and cold-start win.
-4. **PBKDF2 cost + placement.** `hashRounds = 1000` (`auth.dart:22`) is far
+4. **PBKDF2 cost + placement.** *(Done in 8.0: self-describing hashes,
+   100k default rounds, background-isolate checks, upgrade on login.)*
+   `hashRounds = 1000` (`auth.dart:22`) was far
    below OWASP guidance (~600k for PBKDF2-HMAC-SHA256). Raising it is a
    security fix that turns the pure-Dart PBKDF2 loop into a login-path CPU
    hotspot — pair the bump with hashing on an isolate pool. A native crypto

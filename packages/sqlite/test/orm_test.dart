@@ -53,6 +53,38 @@ void main() {
     context = null;
   });
 
+  group('LIKE escaping', () {
+    Future<List<String?>> matching(void Function(Query<Simple> q) where) async {
+      final q = Query<Simple>(context!);
+      where(q);
+      return (await q.fetch()).map((s) => s.name).toList()..sort();
+    }
+
+    test('% and _ in contains/beginsWith/endsWith match literally', () async {
+      context = await _bootstrap([Simple]);
+      await Query<Simple>(context!).insertMany([
+        for (final n in ['50% off', '500 off', 'a_b', 'axb', r'back\slash'])
+          Simple()..name = n,
+      ]);
+
+      expect(await matching((q) => q.where((s) => s.name).contains('%')), [
+        '50% off',
+      ]);
+      expect(await matching((q) => q.where((s) => s.name).beginsWith('50%')), [
+        '50% off',
+      ]);
+      expect(await matching((q) => q.where((s) => s.name).contains('_')), [
+        'a_b',
+      ]);
+      expect(await matching((q) => q.where((s) => s.name).endsWith('_b')), [
+        'a_b',
+      ]);
+      expect(await matching((q) => q.where((s) => s.name).contains(r'\')), [
+        r'back\slash',
+      ]);
+    });
+  });
+
   group('SqlitePersistentStore.newQuery — basic CRUD', () {
     test('insert + fetch round-trips a row', () async {
       context = await _bootstrap([Simple]);

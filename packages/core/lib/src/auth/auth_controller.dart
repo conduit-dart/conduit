@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:conduit_common/conduit_common.dart';
 import 'package:conduit_core/src/auth/auth.dart';
+import 'package:conduit_core/src/http/request.dart';
 import 'package:conduit_core/src/http/resource_controller.dart';
 import 'package:conduit_core/src/http/resource_controller_bindings.dart';
 import 'package:conduit_core/src/http/response.dart';
@@ -67,7 +68,15 @@ class AuthController extends ResourceController {
     @Bind.query("code") String? authCode,
     @Bind.query("grant_type") String? grantType,
     @Bind.query("scope") String? scope,
+    @Bind.query("redirect_uri") String? redirectURI,
   }) async {
+    // RFC 6749 §3.2: credentials go in the request body. A password,
+    // refresh token or code in the URL would end up in access logs,
+    // proxies and browser history, so refuse it rather than accept it.
+    if (hasCredentialsInURL(request!)) {
+      return _responseForError(AuthRequestError.invalidRequest);
+    }
+
     AuthBasicCredentials basicRecord;
     try {
       basicRecord = _parser.parse(authHeader);
@@ -106,6 +115,7 @@ class AuthController extends ResourceController {
           authCode,
           basicRecord.username,
           basicRecord.password,
+          redirectURI: redirectURI,
         );
 
         return AuthController.tokenResponse(token);
@@ -119,6 +129,21 @@ class AuthController extends ResourceController {
     }
 
     return _responseForError(AuthRequestError.unsupportedGrantType);
+  }
+
+  /// Query parameter names that must never carry a value in a token or
+  /// authorization request URL.
+  static const List<String> credentialQueryParameters = [
+    "password",
+    "refresh_token",
+    "code",
+    "client_secret",
+  ];
+
+  /// Whether [request]'s URL query holds any [credentialQueryParameters].
+  static bool hasCredentialsInURL(Request request) {
+    final query = request.raw.uri.queryParameters;
+    return credentialQueryParameters.any(query.containsKey);
   }
 
   /// Transforms a [AuthToken] into a [Response] object with an RFC6749 compliant JSON token
