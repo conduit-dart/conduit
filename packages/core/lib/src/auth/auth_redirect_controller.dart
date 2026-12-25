@@ -180,6 +180,12 @@ class AuthRedirectController(
       return Response.badRequest();
     }
 
+    // The login form posts its fields in the body; a password in the URL
+    // would be logged and kept in browser history.
+    if (AuthController.hasCredentialsInURL(request!)) {
+      return Response.badRequest(body: {"error": "invalid_request"});
+    }
+
     final client = await authServer.getClient(clientID!);
 
     if (client?.redirectURI == null) {

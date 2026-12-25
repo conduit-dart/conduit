@@ -43,8 +43,10 @@ class AuthBasicCredentials {
   /// The password of a Basic Authorization header.
   late final String password;
 
+  /// The username; the password is never included, so credentials don't
+  /// end up in logs through string interpolation.
   @override
-  String toString() => "$username:$password";
+  String toString() => "$username:<redacted>";
 }
 
 /// Parses a Basic Authorization header.

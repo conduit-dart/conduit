@@ -206,15 +206,68 @@ class Request implements RequestOrResponse {
     _responseModifiers!.add(modifier);
   }
 
+  /// Header names whose values [toDebugString] replaces with
+  /// `<redacted>`. Compared case-insensitively.
+  ///
+  /// Add application-specific credential headers here (for example an
+  /// API-key header) so error and access logs don't capture them.
+  static final Set<String> redactedHeaders = {
+    "authorization",
+    "proxy-authorization",
+    "cookie",
+    "set-cookie",
+    "x-api-key",
+    "x-auth-token",
+  };
+
+  /// Query parameter names whose values [toDebugString] replaces with
+  /// `<redacted>`. Compared case-insensitively.
+  static final Set<String> redactedQueryParameters = {
+    "password",
+    "client_secret",
+    "refresh_token",
+    "access_token",
+    "code",
+    "token",
+    "api_key",
+  };
+
+  static const String _redacted = "<redacted>";
+
   String get _sanitizedHeaders {
     final buf = StringBuffer("{");
 
     raw.headers.forEach((k, v) {
-      buf.write("${_truncatedString(k)} : ${_truncatedString(v.join(","))}\\n");
+      final value = redactedHeaders.contains(k.toLowerCase())
+          ? _redacted
+          : _truncatedString(v.join(","));
+      buf.write("${_truncatedString(k)} : $value\\n");
     });
     buf.write("}");
 
     return buf.toString();
+  }
+
+  /// [raw]'s URI with the values of [redactedQueryParameters] replaced.
+  String get _sanitizedUri {
+    final uri = raw.uri;
+    if (!uri.hasQuery) return uri.toString();
+    final parts = uri.query.split("&").map((pair) {
+      final eq = pair.indexOf("=");
+      final rawName = eq == -1 ? pair : pair.substring(0, eq);
+      String name;
+      try {
+        name = Uri.decodeQueryComponent(rawName);
+      } on ArgumentError {
+        name = rawName;
+      }
+      if (eq != -1 && redactedQueryParameters.contains(name.toLowerCase())) {
+        return "$rawName=$_redacted";
+      }
+      return pair;
+    });
+    return "${uri.replace(query: "").toString().replaceFirst(RegExp(r"\?$"), "")}"
+        "?${parts.join("&")}";
   }
 
   String _truncatedString(String originalString, {int charSize = 128}) {
@@ -438,7 +491,7 @@ class Request implements RequestOrResponse {
       builder.write("${raw.method} ");
     }
     if (includeResource) {
-      builder.write("${raw.uri} ");
+      builder.write("$_sanitizedUri ");
     }
     if (includeElapsedTime && respondDate != null) {
       builder.write(
