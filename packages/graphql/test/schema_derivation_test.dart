@@ -206,12 +206,44 @@ void main() {
   });
 
   group('omitByDefault columns', () {
-    test('still appear in the schema (visibility is an ORM concern)', () {
-      // Post.body is `@Column(omitByDefault: true)`. Whether the ORM
-      // returns it by default is orthogonal to whether the GraphQL
-      // schema lists it; the schema must list it so clients can ask
-      // for it explicitly.
-      expect(_fieldType(schema, 'Post', 'body'), equals('String!'));
+    test('are excluded from object types by default', () {
+      // Post.body is `@Column(omitByDefault: true)`. The ORM does not
+      // fetch it by default, and the same flag marks secrets such as
+      // ResourceOwnerTableDefinition.hashedPassword, so the schema
+      // leaves it out unless includeAttribute opts it in.
+      expect(_hasField(schema, 'Post', 'body'), isFalse);
+    });
+
+    test('are excluded from filter and sort inputs by default', () {
+      final argsSchema = SchemaBuilder(
+        generateFilterArgs: true,
+        generateSortArgs: true,
+      ).fromManagedDataModel(dataModel);
+      final (filter, sort) = _filterAndSortNames(argsSchema, 'posts');
+      expect(filter, contains('title'));
+      expect(filter, isNot(contains('body')));
+      expect(sort, contains('title'));
+      expect(sort, isNot(contains('body')));
+    });
+
+    test('can be opted in with includeAttribute', () {
+      final optIn = SchemaBuilder(includeAttribute: (a) => true)
+          .fromManagedDataModel(dataModel);
+      expect(_fieldType(optIn, 'Post', 'body'), equals('String!'));
+    });
+  });
+
+  group('Entity exposure', () {
+    test('includeEntity allowlist limits types and drops relationships', () {
+      final onlyPosts = SchemaBuilder(
+        includeEntity: (e) => e.instanceType == Post,
+      ).fromManagedDataModel(dataModel);
+      final names = _reachableObjectTypes(onlyPosts)
+          .map((t) => t.name)
+          .where((n) => n != 'Query')
+          .toSet();
+      expect(names, {'Post'});
+      expect(_hasField(onlyPosts, 'Post', 'author'), isFalse);
     });
   });
 
@@ -291,6 +323,9 @@ GraphQLObjectType _objectByName(GraphQLSchema schema, String name) {
   return found;
 }
 
+bool _hasField(GraphQLSchema schema, String typeName, String fieldName) =>
+    _objectByName(schema, typeName).fields.any((f) => f.name == fieldName);
+
 String _fieldType(GraphQLSchema schema, String typeName, String fieldName) {
   final t = _objectByName(schema, typeName);
   final f = t.fields.firstWhere(
@@ -314,4 +349,32 @@ class _EmptyModel implements ManagedDataModel {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnsupportedError('not used in this test');
+}
+
+/// Names of the input fields of the `where:` filter and the values of the
+/// `orderBy:` sort-field enum on the list field [rootField].
+(Set<String>, Set<String>) _filterAndSortNames(
+  GraphQLSchema schema,
+  String rootField,
+) {
+  final field = schema.queryType!.fields.firstWhere((f) => f.name == rootField);
+  GraphQLType<dynamic, dynamic> unwrap(GraphQLType<dynamic, dynamic> t) {
+    if (t is GraphQLNonNullableType) return unwrap(t.ofType);
+    if (t is GraphQLListType) return unwrap(t.ofType);
+    return t;
+  }
+
+  final where = unwrap(
+    field.inputs.firstWhere((i) => i.name == 'where').type,
+  ) as GraphQLInputObjectType;
+  final sort = unwrap(
+    field.inputs.firstWhere((i) => i.name == 'orderBy').type,
+  ) as GraphQLInputObjectType;
+  final sortField = unwrap(
+    sort.inputFields.firstWhere((f) => f.name == 'field').type,
+  ) as GraphQLEnumType;
+  return (
+    where.inputFields.map((f) => f.name).toSet(),
+    sortField.values.map((v) => v.name).toSet(),
+  );
 }

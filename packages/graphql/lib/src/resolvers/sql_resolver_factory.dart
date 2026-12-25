@@ -88,7 +88,14 @@ const String dataLoaderRegistryArgKey = 'conduitDataLoaderRegistry';
 /// idempotent and side-effect-free, so a single factory can serve
 /// every controller instance bound to the same context.
 class SqlResolverFactory {
-  new(this.context);
+  new(this.context, {this.maxListResults = 1000});
+
+  /// The most rows a list-all field returns.
+  ///
+  /// Applied when a request omits `limit:` and used as the ceiling when it
+  /// passes a larger one, so a single query can't pull a whole table.
+  /// Set to null to restore unbounded lists.
+  final int? maxListResults;
 
   /// The Conduit [ManagedContext] every produced resolver runs against.
   /// Must contain entities matching the schema the resolvers were
@@ -449,8 +456,11 @@ class SqlResolverFactory {
     }
 
     final limitArg = args['limit'];
+    final max = maxListResults;
     if (limitArg is int && limitArg > 0) {
-      query.fetchLimit = limitArg;
+      query.fetchLimit = max != null && limitArg > max ? max : limitArg;
+    } else if (max != null) {
+      query.fetchLimit = max;
     }
 
     final offsetArg = args['offset'];

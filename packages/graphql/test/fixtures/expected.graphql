@@ -39,7 +39,6 @@ type Comment {
 type Post {
   id: String!
   title: String!
-  body: String!
   viewCount: String!
   rating: Float!
   author: User!
