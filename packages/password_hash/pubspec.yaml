@@ -1,5 +1,5 @@
 name: conduit_password_hash
-version: 8.0.0
+version: 8.0.1
 description: PBKDF2 password hashing utility
 home: https://www.theconduit.dev
 repository: https://github.com/conduit-dart/conduit

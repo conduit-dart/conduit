@@ -3,6 +3,237 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 2026-12-31
+
+### Changes
+
+---
+
+Packages with breaking changes:
+
+ - [`conduit` - `v8.0.1`](#conduit---v801)
+ - [`conduit_build_runner` - `v8.0.1`](#conduit_build_runner---v801)
+ - [`conduit_codable` - `v8.0.1`](#conduit_codable---v801)
+ - [`conduit_common` - `v8.0.1`](#conduit_common---v801)
+ - [`conduit_config` - `v8.0.1`](#conduit_config---v801)
+ - [`conduit_core` - `v8.0.1`](#conduit_core---v801)
+ - [`conduit_graph` - `v8.0.1`](#conduit_graph---v801)
+ - [`conduit_graph_neo4j` - `v8.0.1`](#conduit_graph_neo4j---v801)
+ - [`conduit_graphql` - `v8.0.1`](#conduit_graphql---v801)
+ - [`conduit_isolate_exec` - `v8.0.1`](#conduit_isolate_exec---v801)
+ - [`conduit_mysql` - `v8.0.1`](#conduit_mysql---v801)
+ - [`conduit_open_api` - `v8.0.1`](#conduit_open_api---v801)
+ - [`conduit_password_hash` - `v8.0.1`](#conduit_password_hash---v801)
+ - [`conduit_postgresql` - `v8.0.1`](#conduit_postgresql---v801)
+ - [`conduit_runtime` - `v8.0.1`](#conduit_runtime---v801)
+ - [`conduit_sqlite` - `v8.0.1`](#conduit_sqlite---v801)
+ - [`conduit_test` - `v8.0.1`](#conduit_test---v801)
+ - [`fs_test_agent` - `v8.0.1`](#fs_test_agent---v801)
+
+Packages with other changes:
+
+ - There are no other changes in this release.
+
+---
+
+#### `conduit` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **FIX**(cli): drop the build_test left behind by the conduit build retirement ([#309](https://github.com/conduit-dart/conduit/issues/309)). ([c3dc0f79](https://github.com/conduit-dart/conduit/commit/c3dc0f79ac6398c21ecab64162281e07ef3ec02d))
+ - **FEAT**(postgresql): opt-in connection pooling via maxConnectionCount ([#301](https://github.com/conduit-dart/conduit/issues/301)). ([2d90962c](https://github.com/conduit-dart/conduit/commit/2d90962ce34da1b6a24eb1939c89d4181332a338))
+ - **FEAT**(cli,test): multi-backend test harness + connection-string dispatch ([#268](https://github.com/conduit-dart/conduit/issues/268)). ([b2e81285](https://github.com/conduit-dart/conduit/commit/b2e81285afe088c7cfbffb4cefe9e552df051f2f))
+ - **FEAT**(cli): conduit serve --watch reloads on dart file changes ([#256](https://github.com/conduit-dart/conduit/issues/256)). ([cb502821](https://github.com/conduit-dart/conduit/commit/cb5028211b3e866b10680926a3e5dd060d28176b))
+ - **FEAT**(cli): conduit db rebuild — drop+regenerate+upgrade in one shot ([#257](https://github.com/conduit-dart/conduit/issues/257)). ([badfd9c8](https://github.com/conduit-dart/conduit/commit/badfd9c85ba96607fe1233e5e217bd996e2ab810))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FIX**: complete Conduit 8.0.0 database, file and refresh-token safeguards ([#365](https://github.com/conduit-dart/conduit/issues/365)). ([40c84a99](https://github.com/conduit-dart/conduit/commit/40c84a9953fbb5f603b3d54b65fc6a79040e107b))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_build_runner` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **FIX**(publish): satisfy pub publish layout for the v7.0.0 dry-run gate ([#292](https://github.com/conduit-dart/conduit/issues/292)). ([95b33d72](https://github.com/conduit-dart/conduit/commit/95b33d726e211b32a806933f53f52900a9161344))
+ - **FEAT**(build_runner): specialize body cast for known container types ([#259](https://github.com/conduit-dart/conduit/issues/259)). ([d226d9ab](https://github.com/conduit-dart/conduit/commit/d226d9ab72700ac56d93cc1b545361e055a48686))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_codable` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_common` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_config` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **FEAT**(postgresql): opt-in connection pooling via maxConnectionCount ([#301](https://github.com/conduit-dart/conduit/issues/301)). ([2d90962c](https://github.com/conduit-dart/conduit/commit/2d90962ce34da1b6a24eb1939c89d4181332a338))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_core` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **REFACTOR**(core): lift query builders to dialect-agnostic core; wire SQLite + MySQL newQuery ([#275](https://github.com/conduit-dart/conduit/issues/275)). ([6f5d4a00](https://github.com/conduit-dart/conduit/commit/6f5d4a00e9c3fcfd9ca2cb72423db245e4140762))
+ - **REFACTOR**(db): extract SqlDialect abstraction from postgresql package ([#263](https://github.com/conduit-dart/conduit/issues/263)). ([37614c0c](https://github.com/conduit-dart/conduit/commit/37614c0cfa1e8151afca13a674c43f87c044c1f6))
+ - **FIX**(core): name QueryPredicate.and renames like the AST renderer ([#322](https://github.com/conduit-dart/conduit/issues/322)). ([9ac72abc](https://github.com/conduit-dart/conduit/commit/9ac72abcf3c42236d62a06ecddd59c1783f4a579))
+ - **FIX**(core): rename duplicate predicate keys for :name dialects in QueryPredicate.and ([#318](https://github.com/conduit-dart/conduit/issues/318)). ([9e3c3923](https://github.com/conduit-dart/conduit/commit/9e3c392328853a4415d38a8bf3a1e2821b027e34))
+ - **FIX**(publish): satisfy pub publish layout for the v7.0.0 dry-run gate ([#292](https://github.com/conduit-dart/conduit/issues/292)). ([95b33d72](https://github.com/conduit-dart/conduit/commit/95b33d726e211b32a806933f53f52900a9161344))
+ - **FIX**(core): tolerate per-builder failures in mirror DataModelCompiler ([#253](https://github.com/conduit-dart/conduit/issues/253)). ([ca31856a](https://github.com/conduit-dart/conduit/commit/ca31856a7609133ce3f5322cd220c7cf76dd1973))
+ - **FEAT**(sqlite): Document/JSON column support + ORM doc reconciliation ([#299](https://github.com/conduit-dart/conduit/issues/299)). ([71d1be7d](https://github.com/conduit-dart/conduit/commit/71d1be7da2c86286874597760a68ad9c33303d27))
+ - **FEAT**(core): unified Persistence umbrella for relational + graph contexts ([#271](https://github.com/conduit-dart/conduit/issues/271)). ([a21907bb](https://github.com/conduit-dart/conduit/commit/a21907bb87e71f57d36df957f76199ddc95d52c9))
+ - **FEAT**(mysql): add conduit_mysql backend + QueryPredicate AST migration ([#267](https://github.com/conduit-dart/conduit/issues/267)). ([387b1966](https://github.com/conduit-dart/conduit/commit/387b196699402863e80b4075eb76c47fdb3a2fe9))
+ - **FEAT**(security): constant-time secret compare + basic-auth parse fix + unbiased token RNG ([#260](https://github.com/conduit-dart/conduit/issues/260)). ([0de1bef7](https://github.com/conduit-dart/conduit/commit/0de1bef7e3e5f6eafa579118f2902cc5cb165d23))
+ - **FEAT**(build_runner): specialize body cast for known container types ([#259](https://github.com/conduit-dart/conduit/issues/259)). ([d226d9ab](https://github.com/conduit-dart/conduit/commit/d226d9ab72700ac56d93cc1b545361e055a48686))
+ - **DOCS**: fix inaccurate transaction/Rollback documentation ([#298](https://github.com/conduit-dart/conduit/issues/298)). ([bd4d7430](https://github.com/conduit-dart/conduit/commit/bd4d74308461f934a84839dec668aeeb4637d2f7))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FIX**: complete Conduit 8.0.0 database, file and refresh-token safeguards ([#365](https://github.com/conduit-dart/conduit/issues/365)). ([40c84a99](https://github.com/conduit-dart/conduit/commit/40c84a9953fbb5f603b3d54b65fc6a79040e107b))
+ - **BREAKING** **FIX**(http): safer CORS default + runtime guard against credentialed wildcard ([#262](https://github.com/conduit-dart/conduit/issues/262)). ([8bd93781](https://github.com/conduit-dart/conduit/commit/8bd937813ffffbcc122802e9a9915458950db129))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_graph` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **FIX**(publish): satisfy pub publish layout for the v7.0.0 dry-run gate ([#292](https://github.com/conduit-dart/conduit/issues/292)). ([95b33d72](https://github.com/conduit-dart/conduit/commit/95b33d726e211b32a806933f53f52900a9161344))
+ - **FEAT**(graph): add conduit_graph package — GraphNode/GraphEdge type system + GraphPersistentStore abstraction ([#266](https://github.com/conduit-dart/conduit/issues/266)). ([76e7f93d](https://github.com/conduit-dart/conduit/commit/76e7f93d21b72336265c492f07fe8f90fca37a54))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_graph_neo4j` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **FIX**(publish): satisfy pub publish layout for the v7.0.0 dry-run gate ([#292](https://github.com/conduit-dart/conduit/issues/292)). ([95b33d72](https://github.com/conduit-dart/conduit/commit/95b33d726e211b32a806933f53f52900a9161344))
+ - **FEAT**(graph_neo4j): Neo4j backend for conduit_graph ([#269](https://github.com/conduit-dart/conduit/issues/269)). ([efa04d1b](https://github.com/conduit-dart/conduit/commit/efa04d1bdded476f01236753ecdf4ce172449e60))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_graphql` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **FIX**(test): exclude integration-tagged suites from a plain dart test ([#306](https://github.com/conduit-dart/conduit/issues/306)). ([444eaf32](https://github.com/conduit-dart/conduit/commit/444eaf32b7ffee6f0a45ac0a24133320f191a660))
+ - **FIX**(publish): satisfy pub publish layout for the v7.0.0 dry-run gate ([#292](https://github.com/conduit-dart/conduit/issues/292)). ([95b33d72](https://github.com/conduit-dart/conduit/commit/95b33d726e211b32a806933f53f52900a9161344))
+ - **FEAT**(graphql): cross-source dispatch + field-level auth (G5 capstone) ([#279](https://github.com/conduit-dart/conduit/issues/279)). ([2ccc90f4](https://github.com/conduit-dart/conduit/commit/2ccc90f4e4554dbd4111ccec44fdfb8f95e48899))
+ - **FEAT**(graphql): graph resolvers + GraphDataModel schema derivation (G4) ([#277](https://github.com/conduit-dart/conduit/issues/277)). ([f566b3b4](https://github.com/conduit-dart/conduit/commit/f566b3b4a7dfe7f9f33dfa8ede301ad7b89faf19))
+ - **FEAT**(graphql): SQL resolvers + dataloader (G3) ([#278](https://github.com/conduit-dart/conduit/issues/278)). ([205e67dd](https://github.com/conduit-dart/conduit/commit/205e67dd4b3ac2cdf21a89823befe9e7fa7907cf))
+ - **FEAT**(graphql): SchemaBuilder.fromManagedDataModel + custom scalars (G2) ([#276](https://github.com/conduit-dart/conduit/issues/276)). ([9927d96a](https://github.com/conduit-dart/conduit/commit/9927d96a94e45f15ebeeb8ae4717baec959b6a41))
+ - **FEAT**(graphql): conduit_graphql skeleton + GraphQLController (G1) ([#273](https://github.com/conduit-dart/conduit/issues/273)). ([0c8d2673](https://github.com/conduit-dart/conduit/commit/0c8d2673012c71ee005c4ee550c7b274e22162b0))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_isolate_exec` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_mysql` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(core): lift query builders to dialect-agnostic core; wire SQLite + MySQL newQuery ([#275](https://github.com/conduit-dart/conduit/issues/275)). ([6f5d4a00](https://github.com/conduit-dart/conduit/commit/6f5d4a00e9c3fcfd9ca2cb72423db245e4140762))
+ - **FIX**(core): rename duplicate predicate keys for :name dialects in QueryPredicate.and ([#318](https://github.com/conduit-dart/conduit/issues/318)). ([9e3c3923](https://github.com/conduit-dart/conduit/commit/9e3c392328853a4415d38a8bf3a1e2821b027e34))
+ - **FIX**(test): exclude integration-tagged suites from a plain dart test ([#306](https://github.com/conduit-dart/conduit/issues/306)). ([444eaf32](https://github.com/conduit-dart/conduit/commit/444eaf32b7ffee6f0a45ac0a24133320f191a660))
+ - **FIX**(publish): satisfy pub publish layout for the v7.0.0 dry-run gate ([#292](https://github.com/conduit-dart/conduit/issues/292)). ([95b33d72](https://github.com/conduit-dart/conduit/commit/95b33d726e211b32a806933f53f52900a9161344))
+ - **FEAT**(cli,test): multi-backend test harness + connection-string dispatch ([#268](https://github.com/conduit-dart/conduit/issues/268)). ([b2e81285](https://github.com/conduit-dart/conduit/commit/b2e81285afe088c7cfbffb4cefe9e552df051f2f))
+ - **FEAT**(mysql): add conduit_mysql backend + QueryPredicate AST migration ([#267](https://github.com/conduit-dart/conduit/issues/267)). ([387b1966](https://github.com/conduit-dart/conduit/commit/387b196699402863e80b4075eb76c47fdb3a2fe9))
+ - **FEAT**: Mysql ORM alpha. ([ed34cab5](https://github.com/conduit-dart/conduit/commit/ed34cab57d26ab9079542e563f58fd0a02f678c1))
+ - **BREAKING** **FIX**: complete Conduit 8.0.0 database, file and refresh-token safeguards ([#365](https://github.com/conduit-dart/conduit/issues/365)). ([40c84a99](https://github.com/conduit-dart/conduit/commit/40c84a9953fbb5f603b3d54b65fc6a79040e107b))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_open_api` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_password_hash` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_postgresql` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **REFACTOR**(core): lift query builders to dialect-agnostic core; wire SQLite + MySQL newQuery ([#275](https://github.com/conduit-dart/conduit/issues/275)). ([6f5d4a00](https://github.com/conduit-dart/conduit/commit/6f5d4a00e9c3fcfd9ca2cb72423db245e4140762))
+ - **REFACTOR**(db): extract SqlDialect abstraction from postgresql package ([#263](https://github.com/conduit-dart/conduit/issues/263)). ([37614c0c](https://github.com/conduit-dart/conduit/commit/37614c0cfa1e8151afca13a674c43f87c044c1f6))
+ - **FIX**(publish): satisfy pub publish layout for the v7.0.0 dry-run gate ([#292](https://github.com/conduit-dart/conduit/issues/292)). ([95b33d72](https://github.com/conduit-dart/conduit/commit/95b33d726e211b32a806933f53f52900a9161344))
+ - **FEAT**(tooling): k6 load-test harness, CI smoke lane, scale docs, and provisioning ([#302](https://github.com/conduit-dart/conduit/issues/302)). ([bacedb71](https://github.com/conduit-dart/conduit/commit/bacedb71090e0ddafcac1bfea0546d9de2bf67b2))
+ - **FEAT**(postgresql): opt-in connection pooling via maxConnectionCount ([#301](https://github.com/conduit-dart/conduit/issues/301)). ([2d90962c](https://github.com/conduit-dart/conduit/commit/2d90962ce34da1b6a24eb1939c89d4181332a338))
+ - **FEAT**(cli,test): multi-backend test harness + connection-string dispatch ([#268](https://github.com/conduit-dart/conduit/issues/268)). ([b2e81285](https://github.com/conduit-dart/conduit/commit/b2e81285afe088c7cfbffb4cefe9e552df051f2f))
+ - **FEAT**(mysql): add conduit_mysql backend + QueryPredicate AST migration ([#267](https://github.com/conduit-dart/conduit/issues/267)). ([387b1966](https://github.com/conduit-dart/conduit/commit/387b196699402863e80b4075eb76c47fdb3a2fe9))
+ - **FEAT**(postgresql): CockroachDB dialect variant + dialect injection ([#265](https://github.com/conduit-dart/conduit/issues/265)). ([8416288f](https://github.com/conduit-dart/conduit/commit/8416288f156d2184cbdd15794241b8701c548693))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FIX**: complete Conduit 8.0.0 database, file and refresh-token safeguards ([#365](https://github.com/conduit-dart/conduit/issues/365)). ([40c84a99](https://github.com/conduit-dart/conduit/commit/40c84a9953fbb5f603b3d54b65fc6a79040e107b))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_runtime` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_sqlite` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(core): lift query builders to dialect-agnostic core; wire SQLite + MySQL newQuery ([#275](https://github.com/conduit-dart/conduit/issues/275)). ([6f5d4a00](https://github.com/conduit-dart/conduit/commit/6f5d4a00e9c3fcfd9ca2cb72423db245e4140762))
+ - **FIX**(core): rename duplicate predicate keys for :name dialects in QueryPredicate.and ([#318](https://github.com/conduit-dart/conduit/issues/318)). ([9e3c3923](https://github.com/conduit-dart/conduit/commit/9e3c392328853a4415d38a8bf3a1e2821b027e34))
+ - **FIX**(publish): satisfy pub publish layout for the v7.0.0 dry-run gate ([#292](https://github.com/conduit-dart/conduit/issues/292)). ([95b33d72](https://github.com/conduit-dart/conduit/commit/95b33d726e211b32a806933f53f52900a9161344))
+ - **FEAT**(sqlite): Document/JSON column support + ORM doc reconciliation ([#299](https://github.com/conduit-dart/conduit/issues/299)). ([71d1be7d](https://github.com/conduit-dart/conduit/commit/71d1be7da2c86286874597760a68ad9c33303d27))
+ - **FEAT**(cli,test): multi-backend test harness + connection-string dispatch ([#268](https://github.com/conduit-dart/conduit/issues/268)). ([b2e81285](https://github.com/conduit-dart/conduit/commit/b2e81285afe088c7cfbffb4cefe9e552df051f2f))
+ - **FEAT**(sqlite): add conduit_sqlite backend (schema + raw execute; ORM path deferred) ([#264](https://github.com/conduit-dart/conduit/issues/264)). ([097a3f8f](https://github.com/conduit-dart/conduit/commit/097a3f8f1623a6ec9e1bc7e5aad463a9df1e1ac2))
+ - **BREAKING** **FIX**: complete Conduit 8.0.0 database, file and refresh-token safeguards ([#365](https://github.com/conduit-dart/conduit/issues/365)). ([40c84a99](https://github.com/conduit-dart/conduit/commit/40c84a9953fbb5f603b3d54b65fc6a79040e107b))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `conduit_test` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **FEAT**(cli,test): multi-backend test harness + connection-string dispatch ([#268](https://github.com/conduit-dart/conduit/issues/268)). ([b2e81285](https://github.com/conduit-dart/conduit/commit/b2e81285afe088c7cfbffb4cefe9e552df051f2f))
+ - **FEAT**(mysql): add conduit_mysql backend + QueryPredicate AST migration ([#267](https://github.com/conduit-dart/conduit/issues/267)). ([387b1966](https://github.com/conduit-dart/conduit/commit/387b196699402863e80b4075eb76c47fdb3a2fe9))
+ - **FEAT**(test): multipart and form-urlencoded body support in test Agent ([#255](https://github.com/conduit-dart/conduit/issues/255)). ([8b68ae58](https://github.com/conduit-dart/conduit/commit/8b68ae58bc9731857d00af1eb2d50928c6da0ad9))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+#### `fs_test_agent` - `v8.0.1`
+
+ - **REFACTOR**: adopt Dart 3.13 constructor lints and primary constructors ([#311](https://github.com/conduit-dart/conduit/issues/311)). ([cf429554](https://github.com/conduit-dart/conduit/commit/cf429554b687d95adb012beface870783dfaa707))
+ - **REFACTOR**(dart3): centralize lints + dart fix sweep + switch expressions ([#294](https://github.com/conduit-dart/conduit/issues/294)). ([7950acbd](https://github.com/conduit-dart/conduit/commit/7950acbdfee4736b586b3d8798c2051d61b99c07))
+ - **DOCS**: add REFACTOR_CONTEXT.md architecture snapshot ([#247](https://github.com/conduit-dart/conduit/issues/247)). ([e6248ca2](https://github.com/conduit-dart/conduit/commit/e6248ca2177c25ec93bbca9bf7dc3d94868f3c8f))
+ - **BREAKING** **FEAT**: conduit 8.0.0 security release ([#359](https://github.com/conduit-dart/conduit/issues/359)). ([4843fe8a](https://github.com/conduit-dart/conduit/commit/4843fe8a17816c832aa4642e46d1488f6d9f1044))
+ - **BREAKING** **BUILD**: hardening pass — Dart 3.13 floor, format/coverage/advisory CI, predicate render goldens, release docs ([#304](https://github.com/conduit-dart/conduit/issues/304)). ([dd48da2c](https://github.com/conduit-dart/conduit/commit/dd48da2c303c8bda1f295686801d7d973bd32f10))
+
+
 ## 2026-12-24 — 8.0.0
 
 Security release. Every package is released at `8.0.0`; see each package's
