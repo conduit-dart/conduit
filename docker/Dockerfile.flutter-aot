@@ -20,7 +20,9 @@ FROM dart:beta AS aot-builder
 WORKDIR /conduit
 
 COPY ci/ ./ci/
+COPY examples/ ./examples/
 COPY packages/ ./packages/
+COPY tool/ ./tool/
 COPY pubspec.yaml ./
 
 ENV PUB_CACHE=/root/.pub-cache
