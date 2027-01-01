@@ -176,6 +176,10 @@ jobs:
           # refuses to run. pub.dev only validates runtime deps server-side,
           # so we order by `dependencies:` only via tool/publish-order.py.
           while IFS=$'\t' read -r pkg_name pkg_path; do
+            if curl -sf "https://pub.dev/api/packages/${pkg_name}/versions/${RELEASE_VERSION}" >/dev/null; then
+              echo "${pkg_name}@${RELEASE_VERSION} already published on pub.dev; skipping."
+              continue
+            fi
             echo "::group::Publishing ${pkg_name}@${RELEASE_VERSION}"
             ( cd "$pkg_path" && dart pub publish --force )
             echo "::endgroup::"
