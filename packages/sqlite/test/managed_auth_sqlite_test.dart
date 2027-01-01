@@ -54,6 +54,17 @@ void main() {
 
     final t2 = await auth.refresh(t1.refreshToken, "app", "s3cret");
     expect((await auth.verify(t2.accessToken)).ownerID, authz.ownerID);
+    expect(t2.refreshToken, isNot(t1.refreshToken));
+    await expectLater(
+      auth.refresh(t1.refreshToken, 'app', 's3cret'),
+      throwsA(
+        isA<AuthServerException>().having(
+          (e) => e.reason,
+          'reason',
+          AuthRequestError.invalidGrant,
+        ),
+      ),
+    );
 
     // tokenLimit 2: pruning compares expirationDate values.
     for (var i = 0; i < 3; i++) {

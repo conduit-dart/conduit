@@ -409,6 +409,10 @@ class AuthServer implements AuthValidator, APIComponentDocumenter {
       throw AuthServerException(AuthRequestError.invalidClient, client);
     }
 
+    if (t.scopes == null &&
+        (client.supportsScopes || (requestedScopes?.isNotEmpty ?? false))) {
+      throw AuthServerException(AuthRequestError.invalidScope, client);
+    }
     var updatedScopes = t.scopes;
     if ((requestedScopes?.length ?? 0) != 0) {
       // If we do specify scope
@@ -449,6 +453,14 @@ class AuthServer implements AuthValidator, APIComponentDocumenter {
       ..scopes = updatedScopes
       ..resourceOwnerIdentifier = t.resourceOwnerIdentifier
       ..clientID = t.clientID;
+
+    if (delegate case final RotatingRefreshStore store) {
+      newToken.refreshToken = randomStringOfLength(32);
+      if (!await store.rotateRefreshGrant(refreshToken, newToken)) {
+        throw AuthServerException(AuthRequestError.invalidGrant, client);
+      }
+      return newToken;
+    }
 
     await delegate.updateToken(
       this,

@@ -166,3 +166,9 @@ abstract class AuthServerDelegate {
     String hashedPassword,
   ) {}
 }
+
+/// A storage delegate that can atomically consume and replace a refresh grant.
+abstract interface class RotatingRefreshStore {
+  /// Return false if the grant was revoked, expired, or already consumed.
+  Future<bool> rotateRefreshGrant(String presented, AuthToken replacement);
+}

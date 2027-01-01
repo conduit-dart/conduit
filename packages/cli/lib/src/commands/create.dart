@@ -58,6 +58,8 @@ class CLITemplateCreator() extends CLICommand {
       var conduitLocation = Directory(globalPath);
       try {
         if (!addDependencyOverridesToPackage(destDirectory.path, {
+          "conduit": _packageUri(conduitLocation, 'cli'),
+          "conduit_build_runner": _packageUri(conduitLocation, 'build_runner'),
           "conduit_codable": _packageUri(conduitLocation, 'codable'),
           "conduit_common": _packageUri(conduitLocation, 'common'),
           "conduit_config": _packageUri(conduitLocation, 'config'),

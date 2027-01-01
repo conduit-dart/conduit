@@ -171,9 +171,19 @@ class FileController extends Controller {
       file = File(filePath);
     }
 
-    if (!file.existsSync()) {
+    // Resolve the final file (including directory indexes), not just the
+    // requested directory. Open the checked target rather than the alias.
+    final String root, target;
+    try {
+      root = Directory.fromUri(_servingDirectory).resolveSymbolicLinksSync();
+      target = file.resolveSymbolicLinksSync();
+    } on FileSystemException {
       return _notFound(request);
     }
+    if (!path.isWithin(root, target) || !FileSystemEntity.isFileSync(target)) {
+      return _notFound(request);
+    }
+    file = File(target);
 
     final lastModifiedDate = file.lastModifiedSync();
     final ifModifiedSince = request.raw.headers.value(
@@ -232,7 +242,7 @@ class FileController extends Controller {
   /// characters that were never path separators on the wire (`..%2f`,
   /// `%2fetc%2fpasswd`, `..%5c`). Every segment is checked after decoding,
   /// and the joined result must still be inside the served directory.
-  /// Symbolic links inside the served directory are followed as before.
+  /// This check is lexical. [handle] also checks the resolved file target.
   String? resolveRequestPath(String? remainingPath) {
     final root = path.normalize(
       path.absolute(_servingDirectory.toFilePath(windows: Platform.isWindows)),

@@ -9,6 +9,31 @@ import 'package:conduit_mysql/conduit_mysql.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('Both constructors require TLS unless explicitly disabled', () {
+    expect(MysqlPersistentStore('u', 'p', 'host', 3306, 'db').secure, isTrue);
+    expect(
+      MysqlPersistentStore.fromConnectionInfo(
+        'u',
+        'p',
+        'host',
+        3306,
+        'db',
+      ).secure,
+      isTrue,
+    );
+    expect(
+      MysqlPersistentStore(
+        'u',
+        'p',
+        'localhost',
+        3306,
+        'db',
+        secure: false,
+      ).secure,
+      isFalse,
+    );
+  });
+
   group('QueryBuilder + MysqlSqlDialect', () {
     late ManagedContext context;
     setUp(() {
