@@ -68,11 +68,7 @@ class MigrationSource {
     return sources.map((s) => s.source).join("\n");
   }
 
-  static int versionNumberFromUri(Uri uri) {
-    final fileName = uri.pathSegments.last;
-    final migrationName = fileName.split(".").first;
-    return int.parse(migrationName.split("_").first);
-  }
+  static final _pathSeparator = RegExp(r'[/\\]');
 
   String? source;
 
@@ -83,12 +79,13 @@ class MigrationSource {
   String? uri;
 
   int get versionNumber {
-    final path = uri!;
-    // fromFile stores a path, but existing callers can also pass a file URI.
-    final parsed = Uri.tryParse(path);
-    if (parsed != null && parsed.scheme == 'file') {
-      return versionNumberFromUri(parsed);
-    }
-    return versionNumberFromUri(Uri.file(path));
+    final value = uri!;
+    // fromFile stores a native path, but callers may also supply a file URI.
+    final parsed = Uri.tryParse(value);
+    final fileName = parsed != null && parsed.isScheme('file')
+        ? parsed.pathSegments.last
+        : value.split(_pathSeparator).last;
+    final migrationName = fileName.split('.').first;
+    return int.parse(migrationName.split('_').first);
   }
 }

@@ -68,18 +68,15 @@ void main() {
       r'\\server\share\project #1\migrations\00000010.migration.dart',
     ];
 
-    test('reads the numeric prefix from Windows drive and UNC file URIs', () {
-      for (final path in windowsPaths) {
-        final uri = Uri.file(path, windows: true);
-        expect(MigrationSource.versionNumberFromUri(uri), 10);
-      }
-    });
-
-    test('parses stored Windows drive and UNC paths', () {
+    test('parses stored Windows drive and UNC paths on all platforms', () {
       for (final path in windowsPaths) {
         expect(fromPath(path).versionNumber, 10);
       }
-    }, skip: Platform.isWindows ? null : 'Requires the Dart VM on Windows');
+    });
+
+    test('parses a bare migration filename', () {
+      expect(fromPath('1.migration.dart').versionNumber, 1);
+    });
   });
 
   test('parses a plain migration class', () {
