@@ -41,7 +41,7 @@ class CLISetup extends CLICommand with CLIProject {
       displayError(
         "The application 'psql' was not found in \$PATH.\n\nIf you do not have PostgreSQL installed locally, "
         "you must do so to run tests in a Conduit application. For macOS users, "
-        "download Postgres.app from http://postgresapp.com. Once installed, open the "
+        "download Postgres.app from https://postgresapp.com. Once installed, open the "
         "application at least once and add the following line to ~/.bash_profile:\n\n"
         "\texport PATH=\$PATH:/Applications/Postgres.app/Contents/Versions/latest/bin\n\n"
         "You may have to reload the shell you ran this command from after installation. "
@@ -78,7 +78,7 @@ class CLISetup extends CLICommand with CLIProject {
     for (final cmd in commands) {
       final List<String> args = ["-c", cmd, "-U", grantingUser];
 
-      final result = Process.runSync("psql", args, runInShell: true);
+      final result = Process.runSync("psql", args);
       final output = (result.stdout as String) + (result.stderr as String);
       if (output.contains("CREATE DATABASE")) {
         displayProgress("Successfully created database conduit_test_db.");

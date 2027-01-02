@@ -45,6 +45,7 @@ class SqlitePersistentStore extends PersistentStore with SqliteSchemaGenerator {
 
   s3.Database? _database;
   bool _inTransaction = false;
+  int _savepointCounter = 0;
 
   @override
   Query<T> newQuery<T extends ManagedObject>(
@@ -155,7 +156,7 @@ class SqlitePersistentStore extends PersistentStore with SqliteSchemaGenerator {
     if (_inTransaction) {
       // Use SAVEPOINT for nested transactions. The Postgres backend
       // supports the same semantic via runTx; expose the equivalent.
-      final spName = 'sp_${DateTime.now().microsecondsSinceEpoch}';
+      final spName = 'sp_${++_savepointCounter}';
       db.execute('SAVEPOINT $spName');
       try {
         final result = await transactionBlock(transactionContext);
