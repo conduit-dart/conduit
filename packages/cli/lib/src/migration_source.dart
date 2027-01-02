@@ -82,5 +82,13 @@ class MigrationSource {
 
   String? uri;
 
-  int get versionNumber => versionNumberFromUri(Uri.parse(uri!));
+  int get versionNumber {
+    final path = uri!;
+    // fromFile stores a path, but existing callers can also pass a file URI.
+    final parsed = Uri.tryParse(path);
+    if (parsed != null && parsed.scheme == 'file') {
+      return versionNumberFromUri(parsed);
+    }
+    return versionNumberFromUri(Uri.file(path));
+  }
 }
