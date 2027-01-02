@@ -1,16 +1,16 @@
 name: wildfire
-description: An conduit application with a database connection, data model and OAuth 2.0 endpoints.
+description: A Conduit application with a database connection, data model and OAuth 2.0 endpoints.
 version: 0.0.1
 publish_to: none
 
 environment:
-  sdk: ">=3.11.0 <4.0.0"
+  sdk: ">=3.13.0 <4.0.0"
 
 dependencies:
-  conduit: ^8.0.0
-  conduit_core: ^8.0.0
-  conduit_postgresql: ^8.0.0
+  conduit: ^8.0.1
+  conduit_core: ^8.0.1
+  conduit_postgresql: ^8.0.1
 
 dev_dependencies:
   test: ^1.25.2
-  conduit_test: ^8.0.0
+  conduit_test: ^8.0.1

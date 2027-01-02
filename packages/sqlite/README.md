@@ -8,7 +8,7 @@ test fixtures and edge / single-file deployments.
 
 ```yaml
 dependencies:
-  conduit_sqlite: ^8.0.0
+  conduit_sqlite: ^8.0.1
 ```
 
 `package:sqlite3` loads the system `libsqlite3` at runtime; on Windows you
@@ -28,7 +28,7 @@ Connection-string forms: `sqlite::memory:`,
 
 ## Status
 
-Published from the Conduit 7.0.0 release. The full `Query<T>` ORM path
+Published as part of the Conduit 8.0.x release. The full `Query<T>` ORM path
 is wired: CRUD, predicates, `belongsTo`/`hasMany` joins, paging,
 `reduce`, and `Document` (JSON-as-TEXT) columns all work — alongside
 schema management, migrations, and raw `execute`.

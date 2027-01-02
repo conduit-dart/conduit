@@ -35,15 +35,15 @@ publish_to: none
 version: 0.0.1
 
 environment:
-  sdk: ">=3.12.0-0 <4.0.0"
+  sdk: ">=3.13.0 <4.0.0"
 
 dependencies:
-  conduit_core: ^6.0.0
-  conduit_runtime: ^6.0.0
+  conduit_core: ^8.0.1
+  conduit_runtime: ^8.0.1
 
 dev_dependencies:
   build_runner: ^2.14.1
-  conduit_build_runner: ^6.0.0
+  conduit_build_runner: ^8.0.1
 
 dependency_overrides:
   conduit_codable:

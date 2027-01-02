@@ -7,7 +7,7 @@ Conduit is a fork of Stablekernel's Aqueduct, a modern Dart HTTP server framewor
 
 ## Getting Started
 
-1. [Install Dart](https://www.dartlang.org/install).
+1. [Install Dart](https://dart.dev/get-dart) (`>=3.13.0 <4.0.0`).
 2. Activate Conduit.
 ```
 dart pub global activate conduit
@@ -73,13 +73,6 @@ Conduit is a close fork to Aqueduct, so Aqueduct examples can be tweaked to work
     </tr>
   </tbody>
 </table>
-
-<!-- markdownlint-restore -->
-<!-- prettier-ignore-end -->
-
-<!-- ALL-CONTRIBUTORS-LIST:END -->
-<!-- prettier-ignore-start -->
-<!-- markdownlint-disable -->
 
 <!-- markdownlint-restore -->
 <!-- prettier-ignore-end -->

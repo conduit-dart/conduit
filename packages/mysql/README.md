@@ -9,7 +9,7 @@ MySQL 5.7/8 and MariaDB 10/11).
 
 ```yaml
 dependencies:
-  conduit_mysql: ^7.0.0
+  conduit_mysql: ^8.0.1
 ```
 
 ## Use
@@ -29,10 +29,8 @@ Connection-string form: `mysql://user:password@host:3306/database`
 
 ## Status
 
-Published from the Conduit 7.0.0 release; treat the public API as stable.
-The ORM `newQuery<T>` path is not yet implemented for this backend — it is
-blocked on extracting the query builders from `conduit_postgresql` into
-core. Until then use schema management, migrations, and the raw execute
-path. Known dialect gaps (no `RETURNING`, `JSON` vs `JSONB` operators,
-collation-dependent case sensitivity) are documented in
-[`doc/usage.md`](doc/usage.md).
+Published as part of the Conduit 8.0.x release. Schema management,
+migrations, transactions, raw `execute`/`executeQuery`, and the ORM
+`newQuery<T>` path are wired up. Known dialect gaps (no `RETURNING`,
+`JSON` vs `JSONB` operators, collation-dependent case sensitivity) are
+documented in [`doc/usage.md`](doc/usage.md).

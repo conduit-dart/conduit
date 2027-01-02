@@ -61,6 +61,7 @@ class MysqlPersistentStore extends PersistentStore with MysqlSchemaGenerator {
 
   md.MySQLConnection? _connection;
   bool _inTransaction = false;
+  int _savepointCounter = 0;
   bool _mariadb = false;
 
   /// `true` if the server returned a MariaDB version string at
@@ -325,7 +326,7 @@ class MysqlPersistentStore extends PersistentStore with MysqlSchemaGenerator {
     if (_inTransaction) {
       // Nested transactions via SAVEPOINT to mirror the Postgres /
       // SQLite stores' semantics. MySQL supports SAVEPOINT in InnoDB.
-      final spName = 'sp_${DateTime.now().microsecondsSinceEpoch}';
+      final spName = 'sp_${++_savepointCounter}';
       await conn.execute('SAVEPOINT $spName');
       try {
         final result = await transactionBlock(transactionContext);

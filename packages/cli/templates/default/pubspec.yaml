@@ -1,17 +1,17 @@
 name: wildfire
-description: An empty conduit application.
+description: An empty Conduit application.
 version: 0.0.1
 publish_to: none
 
 environment:
-  sdk: ">=3.12.0-0 <4.0.0"
+  sdk: ">=3.13.0 <4.0.0"
 
 dependencies:
-  conduit: ^8.0.0
-  conduit_core: ^8.0.0
+  conduit: ^8.0.1
+  conduit_core: ^8.0.1
 
 dev_dependencies:
   test: ^1.25.2
-  conduit_test: ^8.0.0
+  conduit_test: ^8.0.1
   build_runner: ^2.14.1
-  conduit_build_runner: ^8.0.0
+  conduit_build_runner: ^8.0.1

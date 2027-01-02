@@ -223,14 +223,7 @@ No remediation needed.
 
 ## Cross-reference
 
-- Hardener artifact: `hardening-checklist.md` (top-3 to ship before tagging
-  `v7.0.0`). The hardener noted licensing was "already encoded in tree and
-  matches the stated rule" — this audit refines that: it's encoded in
-  tree, but the actual rule is
-  *legacy-BSD + new-MIT*, not *BSD-2 throughout* as `CLAUDE.md` states.
-  Substantively the same ship verdict (🟢 ship-safe); the difference is in
-  how the rule is documented.
-- Top-3 ship-blockers identified by the hardener (migration guide,
-  first-time publish for the 5 new packages, dry-run-via-workflow_dispatch
-  before tag push) all remain the priority. **License posture adds no
-  ship-blocker.**
+- Pre-`v7.0.0` hardening checklist was removed after its items were
+  resolved (available in git history). This audit refines the stated
+  rule to *legacy-BSD + new-MIT*, matching `CLAUDE.md`. **License
+  posture adds no ship-blocker.**

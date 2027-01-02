@@ -36,6 +36,7 @@ workspace:
   - packages/test_harness
   - packages/fs_test_agent
   - examples/graphql_cross_source
+  - examples/persistence_umbrella
   - tool/load/target
   - tool/load/monitor
   - tool/ai
